@@ -18,7 +18,7 @@ from datetime import datetime
 from pathlib import Path
 
 SEED = re.compile(r'-seed[^/\\]+$')
-LOG_RE = re.compile(r'^(?:.*?\|\s*)?(agent[^;\s]+);(agent[^;\s]+);([^;]+);([^;]+);([^;]+);([SR]);(\d{4}-\d\d-\d\dT[^;\s]+)\s*$')
+LOG_RE = re.compile(r'^(?:.*?\|\s*)?(agent[^;\s]+);(agent[^;\s]+);([^;]+);([^;]+);([^;]+);([SR]);(\d{4}-\d\d-\d\d[T ][^;]+)\s*$')
 NUMBER = re.compile(r'^\s*([-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?)')
 CFG_RE = re.compile(r'^logs_(.+)-seed([^/\\]+)$')
 
@@ -97,7 +97,7 @@ def parse_rtt(raw_log, workload):
     workload = (workload or '').lower()
     if workload not in ('query', 'cfp'):
         return {'rtt_supported': 0, 'rtt_count': 0}
-    request = 'query' if workload == 'query' else 'cfp'
+    requests = {'query', 'query-if', 'query-ref'} if workload == 'query' else {'cfp'}
     answers = {'inform'} if workload == 'query' else {'propose', 'refuse'}
     # Index request by (conversation, original_sender, original_recipient)
     sent = {}
@@ -107,7 +107,9 @@ def parse_rtt(raw_log, workload):
         if not m:
             continue
         sender, recipient, performative, reply_with, cid, direction, ts = m.groups()
-        if direction == 'S' and performative == request:
+        performative = performative.strip().lower().replace('_', '-')
+        ts = ts.strip().replace('Z', '+00:00')
+        if direction == 'S' and performative in requests:
             key = (cid, sender, recipient)
             if key not in sent:
                 sent[key] = datetime.fromisoformat(ts)

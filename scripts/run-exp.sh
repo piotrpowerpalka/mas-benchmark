@@ -65,25 +65,38 @@ cd "$LOGDIR" || exit 1
 DOCKER_COMPOSE_NAME="docker-compose-$XMPP-c$CONTAINERS-n$NUM_AGENTS-r$REPEATS-ms$MESSAGE_SIZE-$COMM_TYPE-g$GROUP_SIZE-m$MEMSIZE-cpu$CPUS-p$PERIOD-seed$SEED.yaml"
 
 echo "Generating docker compose file: $DOCKER_COMPOSE_NAME"
-python3 "$ROOT_DIR/scripts/gen_compose.py" "$DOCKER_COMPOSE_NAME" "$XMPP" "$CONTAINERS" "$NUM_AGENTS" "$REPEATS" "$MESSAGE_SIZE" "$COMM_TYPE" "$GROUP_SIZE" "$MEMSIZE" "$CPUS" "$PERIOD" "$SEED"
+python3 "$ROOT_DIR/scripts/gen_compose.py" "$DOCKER_COMPOSE_NAME" "$XMPP" "$CONTAINERS" "$NUM_AGENTS" "$REPEATS" "$MESSAGE_SIZE" "$COMM_TYPE" "$GROUP_SIZE" "$MEMSIZE" "$CPUS" "$PERIOD" "$SEED" || exit 1
 
 if [ "$RECOMPILE" == "true" ]; then
     echo "Recompiling docker images"
-    docker compose -f "$DOCKER_COMPOSE_NAME" build --no-cache
+    docker compose -f "$DOCKER_COMPOSE_NAME" build --no-cache || exit 1
 fi
 docker compose -f "$DOCKER_COMPOSE_NAME" up --build > "logs_$DOCKER_COMPOSE_NAME.log" 2>&1 &
+COMPOSE_PID=$!
+
+MONITOR_PIDS=()
+stop_monitors() {
+    if [ "${#MONITOR_PIDS[@]}" -gt 0 ]; then
+        kill "${MONITOR_PIDS[@]}" 2>/dev/null
+        wait "${MONITOR_PIDS[@]}" 2>/dev/null
+        MONITOR_PIDS=()
+    fi
+}
+trap stop_monitors EXIT
 
 for ((i=0; i<CONTAINERS; i++)); do
     CNT="mas$i"
     echo "Starting container $CNT"
-    "$ROOT_DIR/scripts/mem.sh" "$CNT" "mem_$DOCKER_COMPOSE_NAME-$CNT.log" &
+    "$ROOT_DIR/scripts/mem.sh" "$CNT" "mem_$DOCKER_COMPOSE_NAME-$CNT.log" "$DOCKER_COMPOSE_NAME" &
     PID=$!
+    MONITOR_PIDS+=("$PID")
     echo "Process ID for container $CNT: $PID" >> "process_ids.log"
     echo "Running container $CNT"
 done
 
 if [ "$XMPP" != "uagents" ] && [ "$XMPP" != "uagents-agentverse" ]; then
-    "$ROOT_DIR/scripts/mem.sh" serverhello "mem_$DOCKER_COMPOSE_NAME-xmpp.log" &
+    "$ROOT_DIR/scripts/mem.sh" serverhello "mem_$DOCKER_COMPOSE_NAME-xmpp.log" "$DOCKER_COMPOSE_NAME" &
+    MONITOR_PIDS+=("$!")
 fi
 
 
@@ -92,6 +105,16 @@ LAST_SIZE=0
 STABLE_COUNT=0
 while [ $STABLE_COUNT -lt 3 ]; do
     sleep 10
+    if ! kill -0 "$COMPOSE_PID" 2>/dev/null; then
+        wait "$COMPOSE_PID"
+        COMPOSE_STATUS=$?
+        if [ "$COMPOSE_STATUS" -ne 0 ]; then
+            echo "Docker Compose failed. See $LOGDIR/logs_$DOCKER_COMPOSE_NAME.log" >&2
+            docker compose -f "$DOCKER_COMPOSE_NAME" down
+            exit "$COMPOSE_STATUS"
+        fi
+        break
+    fi
     CURRENT_SIZE=$(stat -f%z "logs_$DOCKER_COMPOSE_NAME.log" 2>/dev/null || stat -c%s "logs_$DOCKER_COMPOSE_NAME.log" 2>/dev/null)
     if [ "$CURRENT_SIZE" -eq "$LAST_SIZE" ]; then
         ((STABLE_COUNT++))
@@ -104,8 +127,7 @@ sleep 5
 
 docker compose -f "$DOCKER_COMPOSE_NAME" down
 
-# Stop the memory logging processes
-pkill -f "$ROOT_DIR/scripts/mem.sh"
+stop_monitors
 
 OUTPUT_LOG="$ROOT_DIR/logs/$LOGDIR/logs_$DOCKER_COMPOSE_NAME.log"
 python3 "$ROOT_DIR/scripts/process_res.py" "$OUTPUT_LOG"

@@ -207,14 +207,9 @@ def gen_compose(xmpp, numOfContainers, numOfAgents, repeats, messageSize, commTy
 
     serverhello:
       image: prosody/prosody:latest
-      container_name: serverhello
       hostname: serverhello
       environment:
         PROSODY_VIRTUAL_HOSTS: "serverhello"
-      ports:
-        - "5222:5222"  # Port XMPP
-        - "5269:5269"  # Server-to-server communication (optional)
-        - "5280:5280"  # HTTP (optional, for web admin or BOSH)
       volumes:
         - ./prosody/conf/prosody.cfg.lua:/prosody/conf.d/prosody.cfg.lua
         - ./prosody/conf/prosody.cfg.lua:/etc/prosody/prosody.cfg.lua
@@ -281,7 +276,6 @@ def gen_compose(xmpp, numOfContainers, numOfAgents, repeats, messageSize, commTy
       image: mas:latest
       build:
         context: .
-      container_name: mas{}
       hostname: mas{}
       command: python -u main.py -f {} -t {} -n {} -r {} -x {} -i {} -c {} -g {} --period {} --seed {}
       deploy:
@@ -291,7 +285,7 @@ def gen_compose(xmpp, numOfContainers, numOfAgents, repeats, messageSize, commTy
             cpus: {}
       depends_on:
       - serverhello
-    """.format(i, i, i, i * agentsPerContainers, (i+1) * agentsPerContainers - 1, numOfAgents, repeats, messageSize, "1" if i == numOfContainers - 1 else "0", commType, groupsize, period, seed, memsize, cpus)
+    """.format(i, i, i * agentsPerContainers, (i+1) * agentsPerContainers - 1, numOfAgents, repeats, messageSize, "1" if i == numOfContainers - 1 else "0", commType, groupsize, period, seed, memsize, cpus)
 
   if (xmpp == "jade"):
     for i in range(numOfContainers):

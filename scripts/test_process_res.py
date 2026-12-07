@@ -422,6 +422,18 @@ class ProcessResTests(unittest.TestCase):
             self.assertTrue((project / "myLib" / "random_payload.java").is_file())
             self.assertTrue((project / "myLib" / "timestamp.java").is_file())
 
+    def test_spade_compose_builds_one_project_image_for_all_agent_containers(self):
+        for platform in ("prosody", "tigase"):
+            with self.subTest(platform=platform):
+                compose = gen_compose.gen_compose(
+                    platform, 8, 256, 10, 1024, "inform", 3
+                )
+                self.assertEqual(compose.count("      build:\n"), 1)
+                self.assertEqual(
+                    compose.count("image: ${COMPOSE_PROJECT_NAME}-mas:latest"), 8
+                )
+                self.assertEqual(compose.count("pull_policy: never"), 8)
+
     def test_jason_compose_builds_shared_image_only_once(self):
         compose = gen_compose.gen_compose(
             "jason", 8, 16, 1, 10, "inform", 1

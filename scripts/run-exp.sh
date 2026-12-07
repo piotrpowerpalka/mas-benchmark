@@ -63,15 +63,29 @@ fi
 cd "$LOGDIR" || exit 1
 
 DOCKER_COMPOSE_NAME="docker-compose-$XMPP-c$CONTAINERS-n$NUM_AGENTS-r$REPEATS-ms$MESSAGE_SIZE-$COMM_TYPE-g$GROUP_SIZE-m$MEMSIZE-cpu$CPUS-p$PERIOD-seed$SEED.yaml"
+OUTPUT_LOG="$ROOT_DIR/logs/$LOGDIR/logs_$DOCKER_COMPOSE_NAME.log"
 
 echo "Generating docker compose file: $DOCKER_COMPOSE_NAME"
 python3 "$ROOT_DIR/scripts/gen_compose.py" "$DOCKER_COMPOSE_NAME" "$XMPP" "$CONTAINERS" "$NUM_AGENTS" "$REPEATS" "$MESSAGE_SIZE" "$COMM_TYPE" "$GROUP_SIZE" "$MEMSIZE" "$CPUS" "$PERIOD" "$SEED" || exit 1
 
+BUILD_OPTIONS=()
 if [ "$RECOMPILE" == "true" ]; then
-    echo "Recompiling docker images"
-    docker compose -f "$DOCKER_COMPOSE_NAME" build --no-cache || exit 1
+    BUILD_OPTIONS+=(--no-cache)
 fi
-docker compose -f "$DOCKER_COMPOSE_NAME" up --build > "logs_$DOCKER_COMPOSE_NAME.log" 2>&1 &
+
+UP_BUILD_OPTION=--build
+if [ "$XMPP" == "prosody" ] || [ "$XMPP" == "tigase" ] || [ "$RECOMPILE" == "true" ]; then
+    echo "Building Docker images. See $OUTPUT_LOG"
+    if ! docker compose -f "$DOCKER_COMPOSE_NAME" build "${BUILD_OPTIONS[@]}" > "$OUTPUT_LOG" 2>&1; then
+        echo "Docker Compose build failed. See $OUTPUT_LOG" >&2
+        exit 1
+    fi
+    UP_BUILD_OPTION=--no-build
+else
+    : > "$OUTPUT_LOG" || exit 1
+fi
+
+docker compose -f "$DOCKER_COMPOSE_NAME" up "$UP_BUILD_OPTION" >> "$OUTPUT_LOG" 2>&1 &
 COMPOSE_PID=$!
 
 MONITOR_PIDS=()
@@ -109,13 +123,13 @@ while [ $STABLE_COUNT -lt 3 ]; do
         wait "$COMPOSE_PID"
         COMPOSE_STATUS=$?
         if [ "$COMPOSE_STATUS" -ne 0 ]; then
-            echo "Docker Compose failed. See $LOGDIR/logs_$DOCKER_COMPOSE_NAME.log" >&2
+            echo "Docker Compose failed. See $OUTPUT_LOG" >&2
             docker compose -f "$DOCKER_COMPOSE_NAME" down
             exit "$COMPOSE_STATUS"
         fi
         break
     fi
-    CURRENT_SIZE=$(stat -f%z "logs_$DOCKER_COMPOSE_NAME.log" 2>/dev/null || stat -c%s "logs_$DOCKER_COMPOSE_NAME.log" 2>/dev/null)
+    CURRENT_SIZE=$(stat -f%z "$OUTPUT_LOG" 2>/dev/null || stat -c%s "$OUTPUT_LOG" 2>/dev/null)
     if [ "$CURRENT_SIZE" -eq "$LAST_SIZE" ]; then
         ((STABLE_COUNT++))
     else
@@ -129,7 +143,6 @@ docker compose -f "$DOCKER_COMPOSE_NAME" down
 
 stop_monitors
 
-OUTPUT_LOG="$ROOT_DIR/logs/$LOGDIR/logs_$DOCKER_COMPOSE_NAME.log"
 python3 "$ROOT_DIR/scripts/process_res.py" "$OUTPUT_LOG"
 for ((i=0; i<CONTAINERS; i++)); do
     CNT="mas$i"

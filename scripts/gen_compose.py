@@ -271,12 +271,14 @@ def gen_compose(xmpp, numOfContainers, numOfAgents, repeats, messageSize, commTy
 
   if (xmpp == "prosody" or xmpp == "tigase"):
     for i in range(numOfContainers):
+        build_config = """      build:
+        context: .
+""" if i == 0 else ""
         rv += """
     mas{}:
-      image: mas:latest
-      build:
-        context: .
-      hostname: mas{}
+      image: ${{COMPOSE_PROJECT_NAME}}-mas:latest
+      pull_policy: never
+{}      hostname: mas{}
       command: python -u main.py -f {} -t {} -n {} -r {} -x {} -i {} -c {} -g {} --period {} --seed {}
       deploy:
         resources:
@@ -285,7 +287,7 @@ def gen_compose(xmpp, numOfContainers, numOfAgents, repeats, messageSize, commTy
             cpus: {}
       depends_on:
       - serverhello
-    """.format(i, i, i * agentsPerContainers, (i+1) * agentsPerContainers - 1, numOfAgents, repeats, messageSize, "1" if i == numOfContainers - 1 else "0", commType, groupsize, period, seed, memsize, cpus)
+    """.format(i, build_config, i, i * agentsPerContainers, (i+1) * agentsPerContainers - 1, numOfAgents, repeats, messageSize, "1" if i == numOfContainers - 1 else "0", commType, groupsize, period, seed, memsize, cpus)
 
   if (xmpp == "jade"):
     for i in range(numOfContainers):

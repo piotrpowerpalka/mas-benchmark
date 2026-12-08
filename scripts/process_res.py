@@ -8,6 +8,7 @@ from itertools import combinations
 import math
 from pathlib import Path
 import re
+import json
 import subprocess
 
 import matplotlib
@@ -200,6 +201,12 @@ def parse_timestamp(value):
 
 
 def git_metadata():
+    try:
+        return _git_metadata()
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return "unknown", None
+
+def _git_metadata():
     repo_root = Path(__file__).resolve().parents[1]
     commit = subprocess.run(
         ["git", "rev-parse", "HEAD"],
@@ -267,6 +274,8 @@ def distribution(values):
 def analyze_log(path, commit, worktree_dirty):
     messages = {}
     conversations = {}
+    config = parse_config(path) or {}
+    workload = config.get("workload", "inform")
     inits = []
     malformed_records = 0
 
@@ -288,18 +297,66 @@ def analyze_log(path, commit, worktree_dirty):
                 malformed_records += 1
                 continue
 
-            message = messages.setdefault(record[3], {})
-            conversation = conversations.setdefault(record[4], {})
-            if record[5] == "S":
-                message.update(
-                    {"sender": record[0], "receiver": record[1], "sendtime": record[6]}
-                )
-                conversation.update(
-                    {"sender": record[0], "receiver": record[1], "sendtime": record[6]}
-                )
-            elif record[5] == "R":
-                message.update({"receivetime": record[6]})
-                conversation.update({"receivetime": record[6]})
+            sender, receiver, perf, mid, cid, direction, timestamp = record[:7]
+            perf = perf.lower().replace("_", "-")
+            if direction not in ("S", "R") or mid in ("", "None") or cid in ("", "None"):
+                malformed_records += 1
+                continue
+            message = messages.setdefault((sender, receiver, perf, mid, cid), {})
+            field = "sendtime" if direction == "S" else "receivetime"
+            if field in message:
+                malformed_records += 1
+                continue
+            message[field] = timestamp
+
+    # Protocol-specific completion, independent of order of log lines.
+    grouped = {}
+    for (sender, receiver, perf, mid, cid), event in messages.items():
+        grouped.setdefault(cid, []).append((sender, receiver, perf, event))
+    for cid, events in grouped.items():
+        requests = [(a,b,p,e) for a,b,p,e in events if p in
+                    ({"query", "query-if", "query-ref"} if workload == "query" else
+                     {"cfp"} if workload == "cfp" else {"inform", "message"})]
+        starts = [parse_timestamp(e["sendtime"]) for a,b,p,e in requests if "sendtime" in e]
+        if not starts:
+            if requests and any("receivetime" in e for a,b,p,e in requests):
+                conversations[cid] = {"receivetime": min(parse_timestamp(e["receivetime"]) for a,b,p,e in requests if "receivetime" in e)}
+            continue
+        conv = conversations[cid] = {"sendtime": min(starts)}
+        def delivered(e):
+            return "sendtime" in e and "receivetime" in e and parse_timestamp(e["receivetime"]) >= parse_timestamp(e["sendtime"])
+        if not all(delivered(e) for a,b,p,e in requests):
+            continue
+        ends = [parse_timestamp(e["receivetime"]) for a,b,p,e in requests]
+        if workload in ("query", "cfp"):
+            if workload == "cfp" and len(requests) != config.get("group_size", 1):
+                continue  # historical per-recipient IDs cannot establish auction completion
+            complete = True
+            proposals = []
+            for a,b,p,e in requests:
+                answers = [(q,f) for x,y,q,f in events if x == b and y == a and q in
+                           ({"inform"} if workload == "query" else {"propose", "refuse"})
+                           and delivered(f) and parse_timestamp(f["sendtime"]) >= parse_timestamp(e["receivetime"])]
+                if len(answers) != 1:
+                    complete = False
+                    break
+                q,f = answers[0]
+                ends.append(parse_timestamp(f["receivetime"]))
+                if q == "propose":
+                    proposals.append((a,b,f))
+            if not complete:
+                continue
+            decisions = []
+            for a,b,f in proposals:
+                matches = [(q,d) for x,y,q,d in events if x == a and y == b and q in {"accept-proposal", "reject-proposal"} and delivered(d) and parse_timestamp(d["sendtime"]) >= parse_timestamp(f["receivetime"])]
+                if len(matches) != 1:
+                    complete = False
+                    break
+                decisions.append(matches[0][0])
+                ends.append(parse_timestamp(matches[0][1]["receivetime"]))
+            if not complete or (proposals and decisions.count("accept-proposal") != 1):
+                continue
+        conv["receivetime"] = max(ends)
 
     if not inits:
         raise ValueError("No initialization timestamps found in {}".format(path))
@@ -320,7 +377,8 @@ def analyze_log(path, commit, worktree_dirty):
             if has_send and has_receive:
                 start = parse_timestamp(details["sendtime"])
                 end = parse_timestamp(details["receivetime"])
-                values.append((end - start).total_seconds() * 1_000_000)
+                if end >= start:
+                    values.append((end - start).total_seconds() * 1_000_000)
         lost = sent - len(values)
         loss_rate = float(lost) / sent if sent else None
         return values, sent, lost, received_without_send, loss_rate
@@ -338,20 +396,11 @@ def analyze_log(path, commit, worktree_dirty):
     message_stats = distribution(message_latencies)
     conversation_stats = distribution(conversation_latencies)
 
-    all_times = [
-        parse_timestamp(details["receivetime"])
-        for records in (messages, conversations)
-        for details in records.values()
-        if "receivetime" in details
-    ]
-    if all_times:
-        simulation_start = min(all_times)
-        simulation_end = max(all_times)
-        simulation_duration = (simulation_end - simulation_start).total_seconds()
-    else:
-        simulation_start = None
-        simulation_end = None
-        simulation_duration = None
+    send_times = [parse_timestamp(e["sendtime"]) for e in messages.values() if "sendtime" in e]
+    receive_times = [parse_timestamp(e["receivetime"]) for e in messages.values() if "receivetime" in e]
+    simulation_start = min(send_times) if send_times else None
+    simulation_end = max(send_times + receive_times) if send_times else None
+    simulation_duration = (simulation_end - simulation_start).total_seconds() if send_times else None
 
     throughput = None
     conversation_throughput = None
@@ -405,7 +454,11 @@ def analyze_log(path, commit, worktree_dirty):
         "avg_memory": memory["avg_memory"],
         "cpu_top5_threshold": memory["cpu_top5_threshold"],
     }
+    metadata_path = path.parent / "experiment_metadata.json"
+    metadata = json.loads(metadata_path.read_text()) if metadata_path.exists() else {}
     return {
+        "experiment_git_commit": metadata.get("experiment_git_commit"),
+        "analysis_git_commit": commit,
         "path": path,
         "commit": commit,
         "worktree_dirty": worktree_dirty,
@@ -518,8 +571,9 @@ def write_run_report(run, independent_runs_supplied):
     with output_path.open("w", encoding="utf-8") as outfile:
         outfile.write("Input log: {}\n".format(path))
         outfile.write("Git commit: {}\n".format(run["commit"]))
+        outfile.write("Experiment Git commit: {}\n".format(run.get("experiment_git_commit") or "unknown"))
         outfile.write(
-            "Git worktree dirty: {}\n".format("yes" if run["worktree_dirty"] else "no")
+            "Git worktree dirty: {}\n".format("unknown" if run["worktree_dirty"] is None else ("yes" if run["worktree_dirty"] else "no"))
         )
         outfile.write("Configuration: {}\n\n".format(format_config(run["config"])))
 
@@ -1226,7 +1280,7 @@ def write_group_report(runs, output_path):
     lines = [
         "Benchmark analysis",
         "Git commit: {}".format(runs[0]["commit"]),
-        "Git worktree dirty: {}".format("yes" if runs[0]["worktree_dirty"] else "no"),
+        "Git worktree dirty: {}".format("unknown" if runs[0]["worktree_dirty"] is None else ("yes" if runs[0]["worktree_dirty"] else "no")),
         "Input logs: {}".format(len(runs)),
         "Each input log is treated as one independent run. Message observations within a "
         "log are not treated as independent experimental replicates.",

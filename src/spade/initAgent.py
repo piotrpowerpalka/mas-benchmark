@@ -28,6 +28,7 @@ class initAgent(Agent):
 
                 logMessage(msg, "S")
                 await self.send(msg)
+            print("BENCHMARK_START_DISPATCHED", flush=True)
             
             #print(f"Stoping agent: {self.agent.name}")
             #await self.agent.stop()

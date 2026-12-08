@@ -61,6 +61,18 @@ if [ "$XMPP" == "uagents" ] || [ "$XMPP" == "uagents-agentverse" ]; then
 fi
 
 cd "$LOGDIR" || exit 1
+# Reset run-local readiness markers; never reuse an old barrier.
+rm -rf ready
+mkdir -p ready
+python3 - "$ROOT_DIR" <<'META'
+import json, subprocess, sys, datetime
+from pathlib import Path
+def git(*args):
+    p = subprocess.run(['git', '-C', sys.argv[1], *args], capture_output=True, text=True)
+    return p.stdout.strip() if p.returncode == 0 else None
+status = git('status', '--porcelain')
+Path('experiment_metadata.json').write_text(json.dumps({'experiment_git_commit': git('rev-parse', 'HEAD'), 'experiment_git_dirty': bool(status) if status is not None else None, 'started_at': datetime.datetime.now(datetime.timezone.utc).isoformat()}, indent=2))
+META
 
 DOCKER_COMPOSE_NAME="docker-compose-$XMPP-c$CONTAINERS-n$NUM_AGENTS-r$REPEATS-ms$MESSAGE_SIZE-$COMM_TYPE-g$GROUP_SIZE-m$MEMSIZE-cpu$CPUS-p$PERIOD-seed$SEED.yaml"
 OUTPUT_LOG="$ROOT_DIR/logs/$LOGDIR/logs_$DOCKER_COMPOSE_NAME.log"
@@ -117,7 +129,13 @@ fi
 # Wait until the log file stops growing
 LAST_SIZE=0
 STABLE_COUNT=0
+RUN_STATUS=QUIESCENT_UNVERIFIED
+DEADLINE=$((SECONDS + ${MAS_RUN_TIMEOUT:-1800}))
 while [ $STABLE_COUNT -lt 3 ]; do
+    if (( SECONDS >= DEADLINE )); then
+        RUN_STATUS=TIMEOUT
+        break
+    fi
     sleep 10
     if ! kill -0 "$COMPOSE_PID" 2>/dev/null; then
         wait "$COMPOSE_PID"
@@ -138,12 +156,13 @@ while [ $STABLE_COUNT -lt 3 ]; do
     LAST_SIZE="$CURRENT_SIZE"
 done
 sleep 5
+printf '%s\n' "$RUN_STATUS" > run_status.txt
 
 docker compose -f "$DOCKER_COMPOSE_NAME" down
 
 stop_monitors
 
-python3 "$ROOT_DIR/scripts/process_res.py" "$OUTPUT_LOG"
+python3 "$ROOT_DIR/scripts/process_res.py" "$OUTPUT_LOG" || exit 1
 for ((i=0; i<CONTAINERS; i++)); do
     CNT="mas$i"
     python3 "$ROOT_DIR/scripts/process_mem.py" "$ROOT_DIR/logs/$LOGDIR/mem_$DOCKER_COMPOSE_NAME-$CNT.log"

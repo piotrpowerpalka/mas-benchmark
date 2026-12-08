@@ -13,6 +13,8 @@ import traceback
 import argparse
 import asyncio
 import random
+import os
+from pathlib import Path
 
 parser = argparse.ArgumentParser(description="Multi-agent benchmark")
 parser.add_argument("-s", "--server", type=str, help="Server hostname", default="serverhello")
@@ -106,25 +108,29 @@ async def main():
         logInitMessage("initializing", initag.jid)
                 
 
-    repeat = True
-    while repeat == True:
-        try:
-            for ag in agarr:
-                logInitMessage("running", ag.jid)
-                await ag.start(auto_register=True)
-
-            if config["initag"] == 1:
-                logInitMessage("running", initag.jid)
-                await initag.start(auto_register=True)
-
-            repeat = False
-            break
-                
-        except Exception as exception:
-            print("Error starting agents. Retrying in 5 seconds...")
-            print(traceback.format_exc()) # This line is for getting traceback.
-            print(sys.exc_info()[2]) # This line is getting for the error type.
-            time.sleep(5)
+    readiness = Path(os.environ.get("MAS_READY_DIR", "/tmp/mas-ready"))
+    readiness.mkdir(parents=True, exist_ok=True)
+    for ag in agarr:
+        for attempt in range(5):
+            try:
+                if not ag.is_alive():
+                    logInitMessage("running", ag.jid)
+                    await ag.start(auto_register=True)
+                break
+            except Exception:
+                if attempt == 4:
+                    raise
+                await asyncio.sleep(5)
+        (readiness / str(ag.jid).split("@")[0]).touch()
+        logInitMessage("ready", ag.jid)
+    if config["initag"] == 1:
+        deadline = time.monotonic() + float(os.environ.get("MAS_INIT_TIMEOUT", "600"))
+        while not all((readiness / f"agent{i}").exists() for i in range(config["numagents"])):
+            if time.monotonic() >= deadline:
+                raise TimeoutError("INIT_FAILED: readiness barrier timed out")
+            await asyncio.sleep(0.5)
+        logInitMessage("running", initag.jid)
+        await initag.start(auto_register=True)
 
     while any(ag.is_alive() for ag in agarr):
         await asyncio.sleep(1)

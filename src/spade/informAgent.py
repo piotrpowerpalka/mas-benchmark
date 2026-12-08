@@ -13,7 +13,8 @@ import datetime
 
 class informAgent(Agent):
     async def setup(self):
-        random.seed(self.get("seed"))
+        self.rng = random.Random(self.get("seed") * 1_000_003 + int(self.name.split("@")[0].replace("agent", "")))
+        self.started_workload = False
 
         self.repetitions = self.get("repetitions-num")
         self.period = self.get("period") / 1000
@@ -36,13 +37,13 @@ class informAgent(Agent):
     class sendMessageBehaviour(OneShotBehaviour):
         async def run(self):
             
-            tojid = random.choice(self.agent.agentsSet)
+            tojid = self.agent.rng.choice(self.agent.agentsSet)
             msg = Message( to=tojid, sender=self.agent.name)
             msg.set_metadata("performative", "inform")
             msg.set_metadata("reply_with", "rw-" + str(uuid.uuid4()))
             msg.set_metadata("conversation_id", "cid-" + str(uuid.uuid4()))
 
-            msg.body = str(''.join(random.choices(string.ascii_letters + string.digits, k=self.agent.get("content-size"))))
+            msg.body = str(''.join(self.agent.rng.choices(string.ascii_letters + string.digits, k=self.agent.get("content-size"))))
             
             logMessage(msg, "S")
 
@@ -57,7 +58,8 @@ class informAgent(Agent):
     class ReceiveInit(CyclicBehaviour):
         async def run(self):
             msg = await self.receive(30)  # wait for a message for 300 seconds
-            if msg:
+            if msg and not self.agent.started_workload:
+                self.agent.started_workload = True
                 logMessage(msg, "R")
                 self.agent.add_behaviour(self.agent.SendTickerBehaviour(period=self.agent.period))
 #            else:

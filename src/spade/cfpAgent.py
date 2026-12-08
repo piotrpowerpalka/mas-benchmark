@@ -12,10 +12,10 @@ import datetime
 
 class cfpAgent(Agent):
     async def setup(self):
-        random.seed(self.get("seed"))
+        self.rng = random.Random(self.get("seed") * 1_000_003 + int(self.name.split("@")[0].replace("agent", "")))
+        self.started_workload = False
         
-        self.offers = []  # List to store offers
-        self.refusals = []  # List to store refusals
+        self.auctions = {}
 
         self.repetitions = self.get("repetitions-num")
         self.period = self.get("period") / 1000
@@ -53,75 +53,71 @@ class cfpAgent(Agent):
         
     class ReceiveOffers(CyclicBehaviour):
         async def run(self):
-            msg = await self.receive() 
+            msg = await self.receive(timeout=1) 
             if msg:     
                 logMessage(msg, "R")
                 
-                if msg.get_metadata("performative") == "propose":
-                    self.agent.offers.append(msg)  # store the offers in a list
-
-                if msg.get_metadata("performative") == "refuse":
-                    self.agent.refusals.append(msg)
-
-                # end of collecting offers and refusals
-                if len(self.agent.offers) + len(self.agent.refusals) == self.agent.groupsize and self.agent.offers:
-                    winOffer = random.choice(self.agent.offers)  # Randomly select one offer
-                    self.agent.offers.remove(winOffer)  # Remove the winning offer from the list
-
-                    rplymsg = winOffer.make_reply()
-                    rplymsg.set_metadata("performative", "accept-proposal")
-                    rplymsg.set_metadata("reply_with", "rw-" + str(uuid.uuid4()))
-                    rplymsg.body = str(''.join(random.choices(string.ascii_letters + string.digits, k=self.agent.get("content-size"))))
-                    logMessage(rplymsg, "S")
-                    await self.send(rplymsg)
-
-                    for offer in self.agent.offers:
-                            rplymsg = offer.make_reply()
-                            rplymsg.set_metadata("performative", "reject-proposal")      
-                            rplymsg.set_metadata("reply_with", "rw-" + str(uuid.uuid4()))  
-                            rplymsg.body = str(''.join(random.choices(string.ascii_letters + string.digits, k=self.agent.get("content-size"))))
-                            logMessage(rplymsg, "S")    
-                            await self.send(rplymsg) 
+                cid = msg.get_metadata("conversation_id")
+                state = self.agent.auctions.get(cid)
+                sender = str(msg.sender).split("/")[0]
+                if state is None or sender not in state["participants"] or sender in state["responses"]:
+                    return
+                state["responses"][sender] = msg
+                if len(state["responses"]) != len(state["participants"]):
+                    return
+                del self.agent.auctions[cid]
+                offers = [m for m in state["responses"].values() if m.get_metadata("performative") == "propose"]
+                winner = self.agent.rng.choice(offers) if offers else None
+                for offer in offers:
+                    reply = offer.make_reply()
+                    reply.set_metadata("conversation_id", cid)
+                    reply.set_metadata("performative", "accept-proposal" if offer is winner else "reject-proposal")
+                    reply.set_metadata("reply_with", "rw-" + str(uuid.uuid4()))
+                    reply.body = ''.join(self.agent.rng.choices(string.ascii_letters + string.digits, k=self.agent.get("content-size")))
+                    logMessage(reply, "S")
+                    await self.send(reply)
 
     class sendMessageBehaviour(OneShotBehaviour):
         async def run(self):
-            agGrp = random.sample(self.agent.agentsSet, self.agent.groupsize)   
-            self.agent.offers.clear()
-            self.agent.refusals.clear()
+            agGrp = self.agent.rng.sample(self.agent.agentsSet, self.agent.groupsize)   
+            cid = "cid-" + str(uuid.uuid4())
+            self.agent.auctions[cid] = {"participants": set(agGrp), "responses": {}}
 
             for g in agGrp:
                 tojid = g
                 msg = Message(to=tojid, sender=self.agent.name)
                 msg.set_metadata("performative", "CFP")
                 msg.set_metadata("reply_with", "rw-" + str(uuid.uuid4()))
-                msg.set_metadata("conversation_id", "cid-" + str(uuid.uuid4()))
-                msg.body = str(''.join(random.choices(string.ascii_letters + string.digits, k=self.agent.get("content-size"))))
+                msg.set_metadata("conversation_id", cid)
+                msg.body = str(''.join(self.agent.rng.choices(string.ascii_letters + string.digits, k=self.agent.get("content-size"))))
                 logMessage(msg, "S")
                 await self.send(msg)
 
     class ReceiveMessage(CyclicBehaviour):
         async def run(self):
-            msg = await self.receive()  
+            msg = await self.receive(timeout=1)  
             if msg:
                 logMessage(msg, "R")
                 
                 if msg.get_metadata("performative") == "CFP":
                     rplymsg = msg.make_reply()
-                    if random.random() <= 0.9:  # Randomly decide to accept or refuse
+                    rplymsg.set_metadata("conversation_id", msg.get_metadata("conversation_id"))
+                    if self.agent.rng.random() <= 0.9:  # Randomly decide to accept or refuse
                         rplymsg.set_metadata("performative", "propose")
                     else:
                         rplymsg.set_metadata("performative", "refuse")
 
                     rplymsg.set_metadata("reply_with", "rw-" + str(uuid.uuid4()))
-                    rplymsg.body = str(''.join(random.choices(string.ascii_letters + string.digits, k=self.agent.get("content-size"))))
+                    rplymsg.body = str(''.join(self.agent.rng.choices(string.ascii_letters + string.digits, k=self.agent.get("content-size"))))
                     logMessage(rplymsg, "S")    
                     await self.send(rplymsg)
     
     
     class ReceiveInit(CyclicBehaviour):
         async def run(self):
-            msg = await self.receive()  
-            if msg:
+            msg = await self.receive(timeout=1)  
+            if msg and not self.agent.started_workload:
+                self.agent.started_workload = True
                 logMessage(msg, "R")
                 self.agent.add_behaviour(self.agent.SendTickerBehaviour(period=self.agent.period))
 

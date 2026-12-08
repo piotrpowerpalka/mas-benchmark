@@ -77,6 +77,8 @@ def parse_stats(contents):
             out['conversations_successful'] = number(line.split(':', 1)[1])
         elif line.startswith('Conversations lost:'):
             out['conversations_lost'] = number(line.split(':', 1)[1])
+        elif line.startswith('Experiment Git commit:'):
+            out['experiment_git_commit'] = line.split(':', 1)[1].strip()
         elif line.startswith('Git commit:'):
             out['git_commit'] = line.split(':', 1)[1].strip()
         elif line.startswith('Git worktree dirty:'):
@@ -111,14 +113,22 @@ def parse_rtt(raw_log, workload):
         ts = ts.strip().replace('Z', '+00:00')
         if direction == 'S' and performative in requests:
             key = (cid, sender, recipient)
-            if key not in sent:
-                sent[key] = datetime.fromisoformat(ts)
+            try:
+                stamp = datetime.fromisoformat(ts)
+            except ValueError:
+                continue
+            if key not in sent or stamp < sent[key]:
+                sent[key] = stamp
         elif direction == 'R' and performative in answers:
             # R log records the original source of the response (sender) and
             # its recipient (request initiator).
             key = (cid, recipient, sender)
-            if key not in responses:
-                responses[key] = datetime.fromisoformat(ts)
+            try:
+                stamp = datetime.fromisoformat(ts)
+            except ValueError:
+                continue
+            if key not in responses or stamp < responses[key]:
+                responses[key] = stamp
     rtts = [(recv - sent[key]).total_seconds()*1000
             for key, recv in responses.items()
             if key in sent and recv >= sent[key]]

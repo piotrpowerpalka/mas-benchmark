@@ -119,7 +119,24 @@ class ProcessResTests(unittest.TestCase):
         self.assertEqual(run["message_stats"]["mean"], 1_000_000.0)
         self.assertEqual(run["messages_lost"], 0)
         self.assertEqual(run["config"]["platform"], "jade")
-        self.assertEqual(run["run_metrics"]["throughput"], 1.0)
+        self.assertAlmostEqual(run["run_metrics"]["throughput"], 2 / 3)
+
+    def test_query_completion_and_order_independence(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "logs_docker-compose-prosody-c1-n2-r1-ms10-query-g1-m1GB-cpu1.yaml.log"
+            lines = ["INFO | init;running;agent0;2025-01-01T10:00:00",
+                     "INFO | agent0;agent1;query;q1;c1;S;2025-01-01T10:00:01",
+                     "INFO | agent0;agent1;query;q1;c1;R;2025-01-01T10:00:02",
+                     "INFO | agent1;agent0;inform;a1;c1;S;2025-01-01T10:00:03",
+                     "INFO | agent1;agent0;inform;a1;c1;R;2025-01-01T10:00:04"]
+            path.write_text("\n".join(reversed(lines)))
+            result = process_res.analyze_log(path, "test", False)
+            self.assertEqual(result["run_metrics"]["conversations_successful"], 1)
+            self.assertEqual(result["run_metrics"]["conversation_mean_latency"], 3_000_000)
+            path.write_text("\n".join(lines[:-1]))
+            result = process_res.analyze_log(path, "test", False)
+            self.assertEqual(result["run_metrics"]["conversations_successful"], 0)
+            self.assertEqual(result["run_metrics"]["conversations_lost"], 1)
 
     def test_latency_uses_microsecond_timestamp_precision(self):
         with tempfile.TemporaryDirectory() as temporary_directory:

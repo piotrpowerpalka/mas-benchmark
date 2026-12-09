@@ -2,6 +2,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+echo "Removing old dockers...."
+docker ps -q | xargs -r docker stop
+docker system prune -af
+docker volume prune -af
+
 # Usage:
 # SEEDS_FILE=/path/to/seeds.txt bash scripts/run-batch.sh N command [args...]
 

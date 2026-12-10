@@ -97,10 +97,16 @@ else
     : > "$OUTPUT_LOG" || exit 1
 fi
 
-docker compose -f "$DOCKER_COMPOSE_NAME" up "$UP_BUILD_OPTION" >> "$OUTPUT_LOG" 2>&1 &
-COMPOSE_PID=$!
-
 MONITOR_PIDS=()
+MONITOR_LOGS=()
+start_monitor() {
+    local service="$1" logfile="$2"
+    : > "$logfile" || return 1
+    bash "$ROOT_DIR/scripts/mem.sh" "$service" "$logfile" "$DOCKER_COMPOSE_NAME" &
+    MONITOR_PIDS+=("$!")
+    MONITOR_LOGS+=("$logfile")
+}
+
 stop_monitors() {
     if [ "${#MONITOR_PIDS[@]}" -gt 0 ]; then
         kill "${MONITOR_PIDS[@]}" 2>/dev/null
@@ -113,18 +119,17 @@ trap stop_monitors EXIT
 for ((i=0; i<CONTAINERS; i++)); do
     CNT="mas$i"
     echo "Starting container $CNT"
-    "$ROOT_DIR/scripts/mem.sh" "$CNT" "mem_$DOCKER_COMPOSE_NAME-$CNT.log" "$DOCKER_COMPOSE_NAME" &
-    PID=$!
-    MONITOR_PIDS+=("$PID")
-    echo "Process ID for container $CNT: $PID" >> "process_ids.log"
+    start_monitor "$CNT" "mem_$DOCKER_COMPOSE_NAME-$CNT.log" || exit 1
+    echo "Process ID for container $CNT: $!" >> "process_ids.log"
     echo "Running container $CNT"
 done
 
 if [ "$XMPP" != "uagents" ] && [ "$XMPP" != "uagents-agentverse" ]; then
-    "$ROOT_DIR/scripts/mem.sh" serverhello "mem_$DOCKER_COMPOSE_NAME-xmpp.log" "$DOCKER_COMPOSE_NAME" &
-    MONITOR_PIDS+=("$!")
+    start_monitor serverhello "mem_$DOCKER_COMPOSE_NAME-xmpp.log" || exit 1
 fi
 
+docker compose -f "$DOCKER_COMPOSE_NAME" up "$UP_BUILD_OPTION" >> "$OUTPUT_LOG" 2>&1 &
+COMPOSE_PID=$!
 
 # Wait until the log file stops growing
 LAST_SIZE=0
@@ -163,14 +168,15 @@ docker compose -f "$DOCKER_COMPOSE_NAME" down
 stop_monitors
 
 python3 "$ROOT_DIR/scripts/process_res.py" "$OUTPUT_LOG" || exit 1
-for ((i=0; i<CONTAINERS; i++)); do
-    CNT="mas$i"
-    python3 "$ROOT_DIR/scripts/process_mem.py" "$ROOT_DIR/logs/$LOGDIR/mem_$DOCKER_COMPOSE_NAME-$CNT.log"
+METRICS_STATUS=0
+for logfile in "${MONITOR_LOGS[@]}"; do
+    if [ ! -s "$logfile" ]; then
+        echo "No memory or CPU samples collected in $logfile" >&2
+        METRICS_STATUS=1
+        continue
+    fi
+    python3 "$ROOT_DIR/scripts/process_mem.py" "$logfile" || METRICS_STATUS=1
 done
 
-if [ "$XMPP" != "uagents" ] && [ "$XMPP" != "uagents-agentverse" ]; then
-    python3 "$ROOT_DIR/scripts/process_mem.py" "$ROOT_DIR/logs/$LOGDIR/mem_$DOCKER_COMPOSE_NAME-xmpp.log"
-fi
-
-cd "$ROOT_DIR"
+exit "$METRICS_STATUS"
 

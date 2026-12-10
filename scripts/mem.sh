@@ -4,7 +4,7 @@ CONTAINER=${1:-mas-benchmark-mas0-1}
 OUTFILE=${2:-mem.log}
 COMPOSE_FILE=${3:-}
 
-echo "Logging memory usage of container $CONTAINER to $OUTFILE"
+echo "Logging memory and CPU usage of container $CONTAINER to $OUTFILE"
 
 find_running_container() {
   if [ -n "$COMPOSE_FILE" ]; then
@@ -27,6 +27,6 @@ fi
 
 while [ "$(docker inspect --type container --format '{{.State.Running}}' "$CONTAINER_ID" 2>/dev/null)" = true ]; do
   ts=$(date +%s.%3N) # sekundy z ms
-  docker stats --no-stream --format "$ts;{{.Container}};{{.MemUsage}};{{.MemPerc}}" "$CONTAINER_ID" >> "$OUTFILE"
+  docker stats --no-stream --format "$ts;{{.Container}};{{.MemUsage}};{{.CPUPerc}}" "$CONTAINER_ID" >> "$OUTFILE"
   sleep 0.1
 done

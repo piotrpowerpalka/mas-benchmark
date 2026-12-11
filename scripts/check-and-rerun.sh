@@ -104,6 +104,11 @@ for dir in */; do
         continue
     fi
 
+    echo "Removing old dockers...."
+    docker ps -q | xargs -r docker stop
+    docker system prune -af
+    docker volume prune -af
+
     cmd=(bash "$RUN_SCRIPT" "$containers" "$platform" "$comm_type" "$agents" "$repeats" "$message_size" false "$group_size" "$period" "$seed")
     printf '%s; RERUN_STARTED\n' "$name" | tee -a "$STATUS_LOG"
     printf '\n===== %s =====\n' "$name" >> "$DETAIL_LOG"

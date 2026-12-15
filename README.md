@@ -295,17 +295,6 @@ the mean across runs. Metrics include message and conversation latency
 statistics, initialization and simulation duration, throughput, message and
 conversation loss/counts, memory, and CPU.
 
-Matched platform groups are compared with Kruskal-Wallis tests. Omnibus
-p-values are Holm-adjusted across metrics within each configuration; significant
-results are followed by two-sided Mann-Whitney U tests with Holm adjustment
-across platform pairs. At least two independent logs per platform are required
-for significance tests. The report also includes one-container-baseline
-scalability efficiency and guarded OLS diagnostics. Message events within one
-log are not treated as independent experimental replicates.
-New JADE and Jason logs record fractional-second timestamps. Existing logs
-whose timestamps only contain whole seconds cannot provide microsecond
-precision; converting their latency to microseconds does not restore that
-missing precision.
 ---
 ## Limitations
 
@@ -329,8 +318,27 @@ Planned or recommended directions for further development include:
 
 ## Recent project updates
 
-- 2026-11-17: added a reproducible Python virtual environment setup (`.venv`, `requirements.txt`, and `scripts/setup-venv.sh`) to standardize local development and analysis runs.
-- 2026-11-17: made `scripts/run-exp.sh` resolve project scripts and source files from the repository location, avoiding failures caused by relative Python script paths, and aligned memory-logger cleanup with the resolved path; documented the Bash and WSL virtual-environment requirements.
+- 2026-12-15: added case-insensitive experiment aliases `CNP` → `cfp`, `spade-prosody` → `prosody`, and `spade-tigase` → `tigase`; the aliases are normalized before generating result paths and platform configuration.
+- 2026-12-15: added concise English documentation comments across all platform implementations and helper scripts, and made Jason project generation resilient to comments inside the startup plan.
+- 2026-12-15: simplified the README by removing duplicated low-level statistical-method and timestamp-precision details while retaining the experiment and analysis workflow.
+- 2026-12-14: excluded aggregated experiment output and Jadex/Jason Gradle metadata from version control.
+- 2026-12-11: extended failed-run recovery to clean stale Docker containers, images, caches, and anonymous volumes before rerunning an experiment.
+- 2026-12-10: improved experiment resource monitoring with per-service memory/CPU samplers, monitor cleanup, Compose failure detection, and validation of collected samples.
+- 2026-12-09: updated batch execution to remove stale Docker state before a fresh seed batch.
+- 2026-12-08: aligned SPADE completion, logging, and result processing across Inform, Query, and CNP workloads; added run-readiness and protocol-analysis fixes.
+- 2026-12-07: stabilized Prosody Compose generation and experiment monitoring by using Compose service IDs, avoiding conflicting container names, and handling failed or long-running setups more safely.
+- 2026-12-05: added RTT-oriented post-processing for MAS run archives and a guarded patch helper for timestamp and FIPA performative compatibility.
+- 2026-11-24: changed Jason Compose generation to build and reuse one shared Jason image across agent containers.
+- 2026-11-23: added `scripts/check-and-rerun.sh` for incomplete-run recovery and `scripts/analyze_mas_runs.py` for aggregating run directories and ZIP archives by configuration.
+- 2026-11-20: added Agentverse Mailbox transport for uAgents, retained local in-process/HTTP transport, and documented token and team configuration.
+- 2026-11-20: split uAgents workloads into shared benchmark behavior plus dedicated Inform, Query, and Cfp agent classes, with startup coordination across containers.
+- 2026-11-20: expanded grouped analysis with seed-level aggregation, confidence intervals, platform significance tests, scalability efficiency, guarded OLS diagnostics, and improved batch seed-file parsing.
+- 2026-11-19: added the Dockerized uAgents platform with seeded identities, readiness barriers, and benchmark-compatible logs for Inform, Query, and CNP.
+- 2026-11-19: aligned Jason workload IDs, periodic messaging, run matching, and reports; propagated experiment seeds into names and configurations and exported latency metrics at microsecond precision.
+- 2026-11-18: added Docker-based Jason experiments on JADE infrastructure, distributed startup coordination, configurable SPADE periods, and protocol-aware log analysis.
+- 2026-11-18: made JADE periods configurable, added deterministic seeded selection, included periods in artifact names, and paired send/receive records independent of log order.
+- 2026-11-17: added reproducible local environment setup (`.venv`, `requirements.txt`, and `scripts/setup-venv.sh`) and documented Bash/WSL usage.
+- 2026-11-17: made benchmark runners resolve repository paths reliably, aligned monitor cleanup and post-processing paths, and introduced Jadex/Jason implementation work.
 
 ## License
 

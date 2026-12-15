@@ -4,6 +4,20 @@ import sys
 from pathlib import Path
 
 
+def normalize_platform(platform):
+  # Normalize SPADE transport aliases to the server platform used internally.
+  platform = str(platform).lower()
+  return {
+    "spade-prosody": "prosody",
+    "spade-tigase": "tigase",
+  }.get(platform, platform)
+
+
+def normalize_comm_type(comm_type):
+  # Use the canonical CFP name for files and generated platform commands.
+  return "cfp" if str(comm_type).lower() == "cnp" else str(comm_type)
+
+
 def _replace_jason_belief(text, belief, value, filename):
   # Replace exactly one numbered belief so malformed templates fail explicitly.
   pattern = rf"(?m)^{re.escape(belief)}\(\d+\)\."
@@ -24,6 +38,7 @@ def _write_jason_project(
   seed,
   period="100",
 ):
+  commType = normalize_comm_type(commType)
   seed = int(seed)
   if commType not in ("inform", "query", "cfp"):
     raise ValueError("Unsupported Jason communication type: {}".format(commType))
@@ -177,6 +192,8 @@ def gen_compose(xmpp, numOfContainers, numOfAgents, repeats, messageSize, commTy
       >>> # Returns YAML string with 3 containers, 10 agents each
 
   """  
+  xmpp = normalize_platform(xmpp)
+  commType = normalize_comm_type(commType)
   seed = int(seed)
   if numOfContainers <= 0 or numOfAgents <= 0:
     raise ValueError("At least one container and one agent are required")
@@ -468,6 +485,8 @@ def compose_tofile(dcname, x, nc, na, repeats, ms, ct, gs, memsize, cpus, period
   Raises:
     IOError: If the file cannot be written to the filesystem.
   """
+  x = normalize_platform(x)
+  ct = normalize_comm_type(ct)
   compose_content = gen_compose(x, nc, na, repeats, ms, ct, gs, memsize, cpus, period, seed)
   if x == "jason":
     # Jason containers also need a generated project matching their composed topology.

@@ -2,7 +2,14 @@
 
 CONTAINERS=${1:-"1"}
 XMPP=${2:-"prosody"} # prosody | tigase
+# Normalize SPADE transport aliases to the canonical server names.
+case "${XMPP,,}" in
+    spade-prosody) XMPP="prosody" ;;
+    spade-tigase) XMPP="tigase" ;;
+esac
 COMM_TYPE=${3:-"inform"} # inform | query | cfp
+# Normalize the CNP alias to the canonical CFP workload name.
+[[ "$COMM_TYPE" =~ ^([Cc][Nn][Pp])$ ]] && COMM_TYPE="cfp"
 NUM_AGENTS=${4:-"100"}
 REPEATS=${5:-"100"}
 MESSAGE_SIZE=${6:-$((1024))}

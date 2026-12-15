@@ -454,6 +454,17 @@ class ProcessResTests(unittest.TestCase):
                 )
                 self.assertEqual(compose.count("pull_policy: never"), 8)
 
+    def test_spade_platform_aliases_match_canonical_compose(self):
+        for alias, platform in (
+            ("spade-prosody", "prosody"),
+            ("SPADE-TIGASE", "tigase"),
+        ):
+            with self.subTest(alias=alias):
+                self.assertEqual(
+                    gen_compose.gen_compose(alias, 1, 2, 1, 10, "inform", 1),
+                    gen_compose.gen_compose(platform, 1, 2, 1, 10, "inform", 1),
+                )
+
     def test_jason_compose_builds_shared_image_only_once(self):
         compose = gen_compose.gen_compose(
             "jason", 8, 16, 1, 10, "inform", 1
@@ -483,6 +494,23 @@ class ProcessResTests(unittest.TestCase):
         self.assertIn("- local", compose)
         self.assertIn('- "77"', compose)
         self.assertNotIn("serverhello", compose)
+
+    def test_cnp_is_normalized_to_cfp_workload(self):
+        for platform in ("prosody", "jade", "uagents", "uagents-agentverse"):
+            with self.subTest(platform=platform):
+                compose = gen_compose.gen_compose(
+                    platform, 1, 2, 1, 10, "CNP", 1
+                )
+                self.assertIn("cfp", compose.lower())
+                self.assertNotIn("cnp", compose.lower())
+
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            gen_compose._write_jason_project(
+                temporary_directory, 1, 2, 1, 10, "CNP", 1, 77, 250
+            )
+            project = Path(temporary_directory) / "jason"
+            self.assertTrue((project / "cfp.asl").exists())
+            self.assertIn("cfp.asl", (project / "benchmark.mas2j").read_text())
 
     def test_uagents_agentverse_compose_uses_mailbox_transport(self):
         compose = gen_compose.gen_compose(

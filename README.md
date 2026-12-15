@@ -201,6 +201,22 @@ The optional tenth argument sets the random seed; it defaults to
 bash scripts/run-exp.sh 2 jason inform 10 10 1024 false 3 100 42
 ```
 
+For SPADE experiments, `spade-prosody` and `spade-tigase` are aliases for
+`prosody` and `tigase`, respectively. Aliases are normalized in generated
+paths and configuration files:
+
+```bash
+bash scripts/run-exp.sh 2 spade-prosody inform 10 10 1024 false 3 100 42
+bash scripts/run-exp.sh 2 spade-tigase inform 10 10 1024 false 3 100 42
+```
+
+The workload argument accepts `CNP` (case-insensitive) as an alias for `cfp`;
+generated paths and platform commands use the canonical `cfp` name:
+
+```bash
+bash scripts/run-exp.sh 2 jason CNP 10 10 1024 false 3 100 42
+```
+
 uAgents experiments use the same runner. The Docker image pins `uagents` to
 version `0.26.1` on Python 3.11. Each MAS container runs a Bureau and uses a
 static in-network resolver, so the benchmark does not depend on external

@@ -295,17 +295,6 @@ the mean across runs. Metrics include message and conversation latency
 statistics, initialization and simulation duration, throughput, message and
 conversation loss/counts, memory, and CPU.
 
-Matched platform groups are compared with Kruskal-Wallis tests. Omnibus
-p-values are Holm-adjusted across metrics within each configuration; significant
-results are followed by two-sided Mann-Whitney U tests with Holm adjustment
-across platform pairs. At least two independent logs per platform are required
-for significance tests. The report also includes one-container-baseline
-scalability efficiency and guarded OLS diagnostics. Message events within one
-log are not treated as independent experimental replicates.
-New JADE and Jason logs record fractional-second timestamps. Existing logs
-whose timestamps only contain whole seconds cannot provide microsecond
-precision; converting their latency to microseconds does not restore that
-missing precision.
 ---
 ## Limitations
 

@@ -13,6 +13,7 @@ LOG_PATTERN = "logs_docker-compose-*.yaml.log"
 
 
 def collect_logs(inputs):
+    # Expand wildcard inputs and de-duplicate logs found through overlapping roots.
     log_paths = set()
     for item in inputs:
         matches = glob.glob(item, recursive=True)
@@ -56,6 +57,7 @@ def main(argv=None):
         )
     )
     try:
+        # Write the shared report at the nearest common experiment directory.
         output_directory = Path(
             os.path.commonpath([str(path.parent) for path in log_paths])
         )

@@ -11,6 +11,7 @@ group = [30]
 memsize="1GB"
 cpus="2"
 
+# Generate one Compose file for every combination in the benchmark matrix.
 for nc in c:
     for na in a:
         for ms in mess:

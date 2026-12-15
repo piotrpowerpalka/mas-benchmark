@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 
+# Anchor the default environment to the repository so setup is location-independent.
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VENV_DIR="${1:-$ROOT_DIR/.venv}"
 

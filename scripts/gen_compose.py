@@ -5,6 +5,7 @@ from pathlib import Path
 
 
 def _replace_jason_belief(text, belief, value, filename):
+  # Replace exactly one numbered belief so malformed templates fail explicitly.
   pattern = rf"(?m)^{re.escape(belief)}\(\d+\)\."
   updated, count = re.subn(pattern, f"{belief}({value}).", text, count=1)
   if count != 1:
@@ -33,6 +34,7 @@ def _write_jason_project(
   project_dir = Path(output_dir) / "jason"
   project_dir.mkdir(parents=True, exist_ok=True)
 
+  # Copy the complete Jason project before applying benchmark-specific substitutions.
   project_files = (
     "build.gradle",
     "settings.gradle",
@@ -58,6 +60,7 @@ def _write_jason_project(
     )
   shutil.copy2(source_dir / "myLib" / "timestamp.java", library_dir / "timestamp.java")
 
+  # Rewrite init startup so the coordinator waits for workers in other containers.
   init_path = project_dir / "init.asl"
   init_text = init_path.read_text(encoding="utf-8")
 
@@ -73,12 +76,6 @@ def _write_jason_project(
 
   agent_names = ["agent{}".format(agent_id) for agent_id in range(numOfAgents)]
   agent_list = "[" + ", ".join(agent_names) + "]"
-  start_plan = """+!start <-
-    .all_names(All);
-    .my_name(Me);
-    .findall(A, (.member(A,All) & A \\== Me), Targets);
-    !send_starts(Targets);
-    !stop_me."""
   docker_start_plan = """+!start <-
     ?agents_expected(Expected);
     !wait_for_agents(Expected).
@@ -101,12 +98,22 @@ def _write_jason_project(
 
   init_path = project_dir / "init.asl"
   init_text = init_path.read_text(encoding="utf-8")
-  if init_text.count(start_plan) != 1:
+  start_marker = "+!start <-"
+  next_plan_marker = "\n\n+!send_starts([])"
+  if init_text.count(start_marker) != 1 or init_text.count(next_plan_marker) != 1:
     raise ValueError("Expected exactly one start plan in init.asl")
-  init_text = init_text.replace(start_plan, docker_start_plan, 1)
+  # Replace the full startup plan so explanatory comments do not affect generation.
+  start_offset = init_text.index(start_marker)
+  next_plan_offset = init_text.index(next_plan_marker, start_offset)
+  init_text = (
+    init_text[:start_offset]
+    + docker_start_plan
+    + init_text[next_plan_offset:]
+  )
   init_text = "agents_expected({}).\nbenchmark_agents({}).\n\n".format(numOfAgents, agent_list) + init_text
   init_path.write_text(init_text, encoding="utf-8")
 
+  # Use the generated roster and readiness signal for distributed discovery.
   for filename in ("inform.asl", "query.asl", "cfp.asl"):
     path = project_dir / filename
     text = agent_text if filename == agent_source else path.read_text(encoding="utf-8")
@@ -132,6 +139,7 @@ def _write_jason_project(
     "    agents:",
     '        init init.asl at "mas0";',
   ]
+  # Distribute agents across the available containers by stable index ranges.
   for agent_id in range(numOfAgents):
     container_id = min(agent_id * numOfContainers // numOfAgents, numOfContainers - 1)
     mas_lines.append(
@@ -280,6 +288,7 @@ def gen_compose(xmpp, numOfContainers, numOfAgents, repeats, messageSize, commTy
     raise ValueError("Unsupported platform type: {}".format(xmpp))
 
   if (xmpp == "prosody" or xmpp == "tigase"):
+    # Build the shared MAS image once; later services reuse the resulting local tag.
     for i in range(numOfContainers):
         build_config = """      build:
         context: .
@@ -363,6 +372,7 @@ def gen_compose(xmpp, numOfContainers, numOfAgents, repeats, messageSize, commTy
     """.format(i, build_config, i, i, i, memsize, cpus)
 
   if (xmpp in ("uagents", "uagents-agentverse")):
+    # AgentVerse uses the same workload with remote transport and explicit credentials.
     uagents_transport = "agentverse" if xmpp == "uagents-agentverse" else "local"
     for i in range(numOfContainers):
         rv += """
@@ -460,6 +470,7 @@ def compose_tofile(dcname, x, nc, na, repeats, ms, ct, gs, memsize, cpus, period
   """
   compose_content = gen_compose(x, nc, na, repeats, ms, ct, gs, memsize, cpus, period, seed)
   if x == "jason":
+    # Jason containers also need a generated project matching their composed topology.
     _write_jason_project(
       Path(dcname).resolve().parent, nc, na, repeats, ms, ct, gs, seed, period
     )

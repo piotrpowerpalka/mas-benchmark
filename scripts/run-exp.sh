@@ -21,6 +21,7 @@ fi
 MEMSIZE="1GB"
 CPUS="1"
 
+# Keep each run in a deterministic, parameterized log directory.
 mkdir -p "$ROOT_DIR/logs" || exit 1
 cd "$ROOT_DIR/logs" || exit 1
 
@@ -28,6 +29,7 @@ LOGDIR="logs_$XMPP-c$CONTAINERS-n$NUM_AGENTS-r$REPEATS-ms$MESSAGE_SIZE-$COMM_TYP
 
 mkdir -p "$LOGDIR" || exit 1
 
+# Stage only the assets required by the selected agent platform.
 if [ "$XMPP" == "prosody" ] || [ "$XMPP" == "tigase" ]; then
     mkdir -p "$LOGDIR/prosody"
     mkdir -p "$LOGDIR/tigase"
@@ -64,6 +66,7 @@ cd "$LOGDIR" || exit 1
 # Reset run-local readiness markers; never reuse an old barrier.
 rm -rf ready
 mkdir -p ready
+# Record the exact source revision and whether the checkout was modified.
 python3 - "$ROOT_DIR" <<'META'
 import json, subprocess, sys, datetime
 from pathlib import Path
@@ -81,11 +84,13 @@ echo "Generating docker compose file: $DOCKER_COMPOSE_NAME"
 python3 "$ROOT_DIR/scripts/gen_compose.py" "$DOCKER_COMPOSE_NAME" "$XMPP" "$CONTAINERS" "$NUM_AGENTS" "$REPEATS" "$MESSAGE_SIZE" "$COMM_TYPE" "$GROUP_SIZE" "$MEMSIZE" "$CPUS" "$PERIOD" "$SEED" || exit 1
 
 BUILD_OPTIONS=()
+# A requested recompile bypasses Docker's layer cache.
 if [ "$RECOMPILE" == "true" ]; then
     BUILD_OPTIONS+=(--no-cache)
 fi
 
 UP_BUILD_OPTION=--build
+# Prebuild only when required, then keep Compose from rebuilding at startup.
 if [ "$XMPP" == "prosody" ] || [ "$XMPP" == "tigase" ] || [ "$RECOMPILE" == "true" ]; then
     echo "Building Docker images. See $OUTPUT_LOG"
     if ! docker compose -f "$DOCKER_COMPOSE_NAME" build "${BUILD_OPTIONS[@]}" > "$OUTPUT_LOG" 2>&1; then
@@ -99,6 +104,7 @@ fi
 
 MONITOR_PIDS=()
 MONITOR_LOGS=()
+# Launch one background sampler per service and retain it for cleanup and validation.
 start_monitor() {
     local service="$1" logfile="$2"
     : > "$logfile" || return 1
@@ -116,6 +122,7 @@ stop_monitors() {
 }
 trap stop_monitors EXIT
 
+# Start samplers before Compose so they can capture early container activity.
 for ((i=0; i<CONTAINERS; i++)); do
     CNT="mas$i"
     echo "Starting container $CNT"
@@ -131,7 +138,7 @@ fi
 docker compose -f "$DOCKER_COMPOSE_NAME" up "$UP_BUILD_OPTION" >> "$OUTPUT_LOG" 2>&1 &
 COMPOSE_PID=$!
 
-# Wait until the log file stops growing
+# Treat several consecutive unchanged log sizes as evidence that the run is quiescent.
 LAST_SIZE=0
 STABLE_COUNT=0
 RUN_STATUS=QUIESCENT_UNVERIFIED
@@ -167,6 +174,7 @@ docker compose -f "$DOCKER_COMPOSE_NAME" down
 
 stop_monitors
 
+# Convert raw experiment and resource logs into their final reports.
 python3 "$ROOT_DIR/scripts/process_res.py" "$OUTPUT_LOG" || exit 1
 METRICS_STATUS=0
 for logfile in "${MONITOR_LOGS[@]}"; do

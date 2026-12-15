@@ -93,6 +93,7 @@ class ProcessResTests(unittest.TestCase):
         self.assertEqual(adjusted, [0.03, 0.06, 0.06])
 
     def test_analyze_log_parses_init_and_run_metrics(self):
+        # Two one-second deliveries over three seconds produce throughput 2/3.
         with tempfile.TemporaryDirectory() as temporary_directory:
             log_path = Path(temporary_directory) / (
                 "logs_docker-compose-jade-c1-n2-r1-ms10-inform-g1-m1GB-cpu1.yaml.log"
@@ -122,6 +123,7 @@ class ProcessResTests(unittest.TestCase):
         self.assertAlmostEqual(run["run_metrics"]["throughput"], 2 / 3)
 
     def test_query_completion_and_order_independence(self):
+        # Reversing records verifies protocol completion does not depend on log order.
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "logs_docker-compose-prosody-c1-n2-r1-ms10-query-g1-m1GB-cpu1.yaml.log"
             lines = ["INFO | init;running;agent0;2025-01-01T10:00:00",
@@ -279,6 +281,7 @@ class ProcessResTests(unittest.TestCase):
 
     def test_group_report_aggregates_seeds_and_tests_all_metrics(self):
         runs = []
+        # Ten seed replicas per platform provide enough independent runs for inference.
         for platform, baseline in (("jade", 1.0), ("uagents", 101.0)):
             for replicate, seed in enumerate(range(11, 21)):
                 config = {

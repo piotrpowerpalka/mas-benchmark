@@ -2,6 +2,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Release Docker resources before starting a fresh batch.
 echo "Removing old dockers...."
 docker ps -q | xargs -r docker stop
 docker system prune -af
@@ -37,10 +38,12 @@ LINE_NUMBER=0
 while IFS= read -r LINE || [[ -n "$LINE" ]]; do
     ((LINE_NUMBER += 1))
 
+    # Strip a UTF-8 byte-order mark from the first seed.
     if (( LINE_NUMBER == 1 )); then
         LINE="${LINE#$'\xef\xbb\xbf'}"
     fi
 
+    # Ignore inline comments and normalize surrounding whitespace.
     LINE="${LINE%%#*}"
     LINE="${LINE#"${LINE%%[![:space:]]*}"}"
     LINE="${LINE%"${LINE##*[![:space:]]}"}"

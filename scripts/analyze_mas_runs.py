@@ -26,6 +26,7 @@ CFG_RE = re.compile(r'^logs_(.+)-seed([^/\\]+)$')
 def number(value):
     if value is None:
         return None
+    # Accept numeric prefixes so unit-bearing cells retain their measured value.
     m = NUMBER.match(str(value))
     return float(m.group(1)) if m else None
 
@@ -37,6 +38,7 @@ def avg(values):
 def quantile(values, q):
     if not values:
         return None
+    # Interpolate between adjacent ordered values for the requested percentile.
     seq = sorted(values)
     pos = (len(seq)-1)*q
     lo, hi = math.floor(pos), math.ceil(pos)
@@ -44,6 +46,7 @@ def quantile(values, q):
 
 
 def config_seed(folder):
+    # Strip the logs prefix and isolate a seed without changing configuration text.
     name = Path(folder).name
     m = CFG_RE.fullmatch(name)
     if m:
@@ -55,6 +58,7 @@ def config_seed(folder):
 
 
 def parse_stats(contents):
+    # Track latency sections so duplicate keys receive message or conversation scope.
     out = {}
     section = None
     for line in contents.splitlines():
@@ -93,18 +97,18 @@ def parse_stats(contents):
 
 
 def parse_rtt(raw_log, workload):
-    # RTT = time from sending the request to receiving its corresponding response
-    # at the original sender. One RTT per (conversation, requester, responder).
-    # Query: query(S) -> inform(R); CFP: cfp(S) -> propose/refuse(R).
+    # Match one request-response RTT per conversation, requester, and responder.
+    # Query maps to inform; CFP maps to propose or refuse.
     workload = (workload or '').lower()
     if workload not in ('query', 'cfp'):
         return {'rtt_supported': 0, 'rtt_count': 0}
     requests = {'query', 'query-if', 'query-ref'} if workload == 'query' else {'cfp'}
     answers = {'inform'} if workload == 'query' else {'propose', 'refuse'}
-    # Index request by (conversation, original_sender, original_recipient)
+    # Requests are indexed by original endpoints; receive logs reverse response roles.
     sent = {}
     responses = {}
     for line in raw_log.splitlines():
+        # Skip broker prefixes and non-agent records that do not match the wire format.
         m = LOG_RE.match(line)
         if not m:
             continue
@@ -120,8 +124,7 @@ def parse_rtt(raw_log, workload):
             if key not in sent or stamp < sent[key]:
                 sent[key] = stamp
         elif direction == 'R' and performative in answers:
-            # R log records the original source of the response (sender) and
-            # its recipient (request initiator).
+            # Reverse the R record so a response keys to its original request.
             key = (cid, recipient, sender)
             try:
                 stamp = datetime.fromisoformat(ts)
@@ -129,6 +132,7 @@ def parse_rtt(raw_log, workload):
                 continue
             if key not in responses or stamp < responses[key]:
                 responses[key] = stamp
+    # Only pair valid responses and convert timedeltas from seconds to milliseconds.
     rtts = [(recv - sent[key]).total_seconds()*1000
             for key, recv in responses.items()
             if key in sent and recv >= sent[key]]
@@ -146,6 +150,7 @@ def parse_rtt(raw_log, workload):
 
 
 def analyze_one(folder, csv_bytes, other_files, rtt_enabled):
+    # Normalize the first benchmark CSV row and optional sidecar stats into one run.
     config, seed = config_seed(folder)
     rows = list(csv.DictReader(io.StringIO(csv_bytes.decode('utf-8-sig', errors='replace'))))
     if not rows:
@@ -172,6 +177,7 @@ def analyze_one(folder, csv_bytes, other_files, rtt_enabled):
     }
     for source, target in columns.items():
         val = number(data.get(source))
+        # Analysis outputs standardize latency columns to milliseconds.
         if val is not None and '[µs]' in source:
             val /= 1000
         record[target] = val
@@ -185,7 +191,7 @@ def analyze_one(folder, csv_bytes, other_files, rtt_enabled):
     if sent is None and success is not None and lost is not None:
         sent = success + lost
         record['messages_sent'] = sent
-    # Counted application-level delivery, NOT broker ACK / network packet delivery.
+    # Reliability counts application-level delivery, not broker or packet ACKs.
     record['delivery_reliability_pct'] = (100*success/sent) if sent and success is not None else None
     if (record.get('simulation_s') or 0) > 0 and success is not None:
         record['throughput_msg_s'] = success/record['simulation_s']
@@ -207,12 +213,13 @@ def iter_runs(paths):
         path = Path(root_path)
         if path.is_file() and path.suffix.lower() == '.zip':
             with zipfile.ZipFile(path) as z:
+                # Group archive members by seed folder before selecting run sidecars.
                 groups = defaultdict(dict)
                 for info in z.infolist():
                     if info.is_dir():
                         continue
                     parts = Path(info.filename).parts
-                    # Supports archives with or without an outer folder.
+                    # Find the seed folder whether or not the ZIP has an outer directory.
                     idx = next((i for i, part in enumerate(parts[:-1]) if part.startswith('logs_') and '-seed' in part), None)
                     if idx is None:
                         continue
@@ -250,6 +257,7 @@ def iter_runs(paths):
 def write_csv(path, records):
     if not records:
         return
+    # Preserve first-seen field order while including optional per-run metrics.
     fields = list(dict.fromkeys(k for r in records for k in r))
     with path.open('w', newline='', encoding='utf-8-sig') as f:
         writer = csv.DictWriter(f, fields)
@@ -271,6 +279,7 @@ def aggregate(group, config):
         'delivery_reliability_pct','conversation_reliability_pct',
         'rtt_mean_ms','rtt_median_ms','rtt_p95_ms','rtt_p99_ms','rtt_response_rate_pct',
     ]
+    # Summarize finite measurements independently so missing metrics do not erase runs.
     for metric in measurements:
         values = [r[metric] for r in group if r.get(metric) is not None and math.isfinite(r[metric])]
         output[f'{metric}_n'] = len(values)
@@ -284,6 +293,7 @@ def aggregate(group, config):
                 'rtt_requests','rtt_count'):
         numbers = [r[col] for r in group if r.get(col) is not None]
         output[f'{col}_sum'] = sum(numbers) if numbers else None
+    # Pool delivery ratios from totals rather than averaging per-run percentages.
     if output.get('messages_sent_sum'):
         output['delivery_reliability_pooled_pct'] = 100*output['messages_successful_sum']/output['messages_sent_sum']
     if output.get('conversations_sent_sum') and output.get('conversations_successful_sum') is not None:
@@ -315,6 +325,7 @@ def main():
     if not runs:
         sys.exit('No valid runs found')
     write_csv(out/'runs.csv', runs)
+    # Group all seed replicates under their seed-free configuration name.
     grouped = defaultdict(list)
     for r in runs:
         grouped[r['configuration']].append(r)

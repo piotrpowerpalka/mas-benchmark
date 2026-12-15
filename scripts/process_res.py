@@ -46,6 +46,7 @@ CONFIG_FIELDS = (
 MATCH_FIELDS = tuple(
     field for field in CONFIG_FIELDS if field not in ("platform", "seed")
 )
+# Scaling comparisons vary container count while fixing all other dimensions.
 SCALABILITY_FIELDS = tuple(
     field
     for field in CONFIG_FIELDS
@@ -194,6 +195,7 @@ def parse_config(path):
 
 
 def parse_timestamp(value):
+    # Numeric log timestamps represent epoch microseconds rather than nanoseconds.
     value = str(value).strip().strip("\"'")
     if re.fullmatch(r"-?\d+", value):
         return pd.Timestamp(int(value), unit="us")
@@ -246,6 +248,7 @@ def distribution(values):
             "shapiro_p": None,
         }
 
+    # Shape tests require non-constant samples and have bounded input-size limits.
     data = np.asarray(values, dtype=float)
     is_constant = bool(np.all(data == data[0]))
     shapiro_stat = None
@@ -302,6 +305,7 @@ def analyze_log(path, commit, worktree_dirty):
             if direction not in ("S", "R") or mid in ("", "None") or cid in ("", "None"):
                 malformed_records += 1
                 continue
+            # Pair both directions by stable sender, recipient, performative, and IDs.
             message = messages.setdefault((sender, receiver, perf, mid, cid), {})
             field = "sendtime" if direction == "S" else "receivetime"
             if field in message:
@@ -309,11 +313,12 @@ def analyze_log(path, commit, worktree_dirty):
                 continue
             message[field] = timestamp
 
-    # Protocol-specific completion, independent of order of log lines.
+    # Protocol completion is derived from the full trace, independent of line order.
     grouped = {}
     for (sender, receiver, perf, mid, cid), event in messages.items():
         grouped.setdefault(cid, []).append((sender, receiver, perf, event))
     for cid, events in grouped.items():
+        # Inform starts directly; query and CFP require protocol-specific replies.
         requests = [(a,b,p,e) for a,b,p,e in events if p in
                     ({"query", "query-if", "query-ref"} if workload == "query" else
                      {"cfp"} if workload == "cfp" else {"inform", "message"})]
@@ -324,13 +329,15 @@ def analyze_log(path, commit, worktree_dirty):
             continue
         conv = conversations[cid] = {"sendtime": min(starts)}
         def delivered(e):
+            # Ignore reversed or incomplete send/receive pairs when matching replies.
             return "sendtime" in e and "receivetime" in e and parse_timestamp(e["receivetime"]) >= parse_timestamp(e["sendtime"])
         if not all(delivered(e) for a,b,p,e in requests):
             continue
         ends = [parse_timestamp(e["receivetime"]) for a,b,p,e in requests]
         if workload in ("query", "cfp"):
+            # Each CFP recipient must respond before an auction can be declared complete.
             if workload == "cfp" and len(requests) != config.get("group_size", 1):
-                continue  # historical per-recipient IDs cannot establish auction completion
+                continue
             complete = True
             proposals = []
             for a,b,p,e in requests:
@@ -347,6 +354,7 @@ def analyze_log(path, commit, worktree_dirty):
             if not complete:
                 continue
             decisions = []
+            # Every proposal must have one accept or reject from the original requester.
             for a,b,f in proposals:
                 matches = [(q,d) for x,y,q,d in events if x == a and y == b and q in {"accept-proposal", "reject-proposal"} and delivered(d) and parse_timestamp(d["sendtime"]) >= parse_timestamp(f["receivetime"])]
                 if len(matches) != 1:
@@ -400,6 +408,7 @@ def analyze_log(path, commit, worktree_dirty):
     receive_times = [parse_timestamp(e["receivetime"]) for e in messages.values() if "receivetime" in e]
     simulation_start = min(send_times) if send_times else None
     simulation_end = max(send_times + receive_times) if send_times else None
+    # Throughput spans from the first send through the final send or receive.
     simulation_duration = (simulation_end - simulation_start).total_seconds() if send_times else None
 
     throughput = None
@@ -704,6 +713,7 @@ def memory_metrics(log_path):
     if server_log.is_file():
         memory_files.append(server_log)
 
+    # Memory and CPU samples from all MAS containers and XMPP are pooled per run.
     memory_values = []
     cpu_values = []
     for memory_file in memory_files:
@@ -780,6 +790,7 @@ def mean_confidence_interval(values, confidence=0.95):
     if len(data) < 2:
         return None, None
     mean = float(np.mean(data))
+    # Run-level means use sample standard deviation and a Student-t interval.
     standard_error = float(np.std(data, ddof=1) / math.sqrt(len(data)))
     if standard_error == 0:
         return mean, mean
@@ -812,6 +823,7 @@ def welch_comparison(first, second):
         first_component ** 2 / (len(first) - 1)
         + second_component ** 2 / (len(second) - 1)
     )
+    # Welch-Satterthwaite degrees of freedom account for unequal sample variances.
     degrees_freedom = (first_component + second_component) ** 2 / denominator
     statistic = difference / standard_error
     p_value = 2.0 * stats.t.sf(abs(statistic), degrees_freedom)
@@ -828,6 +840,7 @@ def welch_comparison(first, second):
 def holm_adjust(p_values):
     if not p_values:
         return []
+    # Apply monotonic Holm correction in ascending unadjusted p-value order.
     order = np.argsort(p_values)
     adjusted = [0.0] * len(p_values)
     running_max = 0.0
@@ -928,6 +941,7 @@ def _run_summary_lines(runs):
 
 
 def _comparison_lines(runs):
+    # Match platforms only after excluding platform and replicate seed dimensions.
     groups = defaultdict(lambda: defaultdict(list))
     for run in runs:
         config = run["config"]
@@ -995,6 +1009,7 @@ def _comparison_lines(runs):
                 }
             metric_results.append((metric, samples, result, None, None))
 
+        # Correct omnibus p-values across all testable metrics in this workload.
         tested = [item for item in metric_results if item[2] is not None]
         adjusted_omnibus = holm_adjust(
             [item[2]["p_value"] for item in tested]
@@ -1032,6 +1047,7 @@ def _comparison_lines(runs):
                 )
                 continue
 
+            # Pairwise p-values are corrected separately after a significant omnibus test.
             pair_results = []
             for platform_a, platform_b in combinations(sorted(samples), 2):
                 test = stats.mannwhitneyu(
@@ -1112,6 +1128,7 @@ def _scalability_lines(runs):
                 )
                 continue
             throughput = float(np.mean(values))
+            # Normalize speedup to the one-container baseline before scaling by C.
             speedup = throughput / baseline
             efficiency = speedup / container_count * 100.0
             lines.append(
@@ -1148,6 +1165,7 @@ def _regression_lines(runs):
 
     configs = [run["config"] for run in usable]
     feature_columns = []
+    # Retain only varying numeric predictors to avoid degenerate model columns.
     for field in ("containers", "agents", "message_size", "group_size"):
         values = np.asarray([config[field] for config in configs], dtype=float)
         if np.ptp(values) > 0:
@@ -1238,6 +1256,7 @@ def _regression_lines(runs):
             )
             continue
 
+        # Solve OLS with least squares and derive diagnostics from model residuals.
         coefficients, _, _, _ = np.linalg.lstsq(selected_matrix, response, rcond=None)
         predicted = selected_matrix.dot(coefficients)
         residuals = response - predicted

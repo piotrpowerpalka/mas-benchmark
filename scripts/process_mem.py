@@ -17,21 +17,22 @@ if len(sys.argv) > 2:
 
 df = pd.read_csv(input_file, sep=';', names=['timestamp', 'container', 'memory used / total memory', 'processor usage'])
 
-# Parse memory usage (extract numeric value from "32.86MiB / 512MiB")
+# Extract the used-memory number from values such as "32.86MiB / 512MiB".
 df['memory_used'] = df['memory used / total memory'].str.extract(r'(\d+\.?\d*)')[0].astype(float)
 
-# Parse CPU usage (remove % and convert to float)
+# Strip the percent suffix before treating CPU usage as numeric.
 df['cpu_usage'] = df['processor usage'].str.rstrip('%').astype(float)
 
-# Convert timestamp to datetime
+# Convert epoch timestamps to elapsed seconds from the first sample.
 df['time'] = pd.to_datetime(df['timestamp'], unit='s')
-df['time'] = df['time'] - df['time'].min()  # Normalize time to start from zero
+df['time'] = df['time'] - df['time'].min()
 df['time'] = df['time'].dt.total_seconds()
 
 if (endofsim != -1):
-    df = df[df['timestamp'] <= float(endofsim)] # remove all entries after end of simulation
+    # Discard samples recorded after the requested simulation endpoint.
+    df = df[df['timestamp'] <= float(endofsim)]
 
-# Calculate statistics
+# Summarize the resource trace, including the threshold for the CPU top 5%.
 avg_memory = df['memory_used'].mean()
 max_memory = df['memory_used'].max()
 duration = df['timestamp'].max() - df['timestamp'].min()
@@ -46,7 +47,7 @@ with open(output_file, 'w') as outfile:
 
     outfile.write(f"\n{max_memory};{avg_memory};{cpu_95_percentile}\n")
 
-# Create plots
+# Plot memory and CPU together on a shared elapsed-time scale.
 fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(12, 8))
 
 ax1.plot(df['time'], df['memory_used'], marker='o', linewidth=2, markersize=4)

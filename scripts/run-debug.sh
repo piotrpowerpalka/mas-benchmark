@@ -6,7 +6,7 @@ COMM_TYPE=${3:-"inform"} # inform | query | cfp
 NUM_AGENTS=${4:-"100"}
 REPEATS=${5:-"100"}
 MESSAGE_SIZE=${6:-$((1024))}
-MEMSIZE=${7:-"512mb"} # smallcase - beacuse the docker name uses it that way
+MEMSIZE=${7:-"512mb"} # Keep lowercase because Docker image naming uses this value.
 CPUS=${8:-"1"}
 GROUP_SIZE=${9:-"30"}
 
@@ -17,6 +17,7 @@ cd "$ROOT_DIR/logs" || exit 1
 
 LOGDIR="logs_$XMPP-c$CONTAINERS-n$NUM_AGENTS-r$REPEATS-ms$MESSAGE_SIZE-$COMM_TYPE-g$GROUP_SIZE-m$MEMSIZE-cpu$CPUS"
 
+# Copy SPADE sources and transport-specific configuration into the build context.
 mkdir -p "$LOGDIR" || exit 1
 mkdir -p "$LOGDIR/prosody"
 mkdir -p "$LOGDIR/tigase"

@@ -18,14 +18,17 @@ def main():
     path = Path(args.source)
     source = path.read_text(encoding='utf-8')
     updated = source
+    # Apply each exact replacement only once to avoid partially patching an unexpected file.
     for old, new in REPLACEMENTS:
         if updated.count(old) != 1:
             raise SystemExit(f'Expected exactly one occurrence of {old!r}; no changes written.')
         updated = updated.replace(old, new, 1)
+    # Validate the generated Python before changing or backing up the source.
     compile(updated, str(path), 'exec')
     backup = path.with_suffix(path.suffix + '.bak')
     if backup.exists():
         raise SystemExit(f'Backup already exists: {backup}; no changes written.')
+    # Preserve the original file before writing the patched version.
     shutil.copy2(path, backup)
     path.write_text(updated, encoding='utf-8')
     print(f'Patched {path}; backup: {backup}')

@@ -3,6 +3,9 @@ package pl.pw.agentbench;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Mutable benchmark configuration populated from command-line arguments.
+ */
 public final class BenchmarkConfig {
     public static int numAgents = 10;
     public static int groupSize = 3;
@@ -16,6 +19,12 @@ public final class BenchmarkConfig {
     private BenchmarkConfig() {
     }
 
+    /**
+     * Applies supported {@code --key=value} arguments, retaining defaults for
+     * omitted or invalid values.
+     *
+     * @param args command-line arguments
+     */
     public static void fromArgs(String[] args) {
         Map<String, String> parsed = parseArgs(args);
 

@@ -1,3 +1,5 @@
+"""Shared benchmark agent behavior for uAgents workloads."""
+
 import asyncio
 import os
 import random
@@ -19,6 +21,8 @@ from tools import (
 
 
 class BenchmarkAgent(Agent):
+    """Provide transport, initialization, logging, and payload services."""
+
     def __init__(
         self,
         agent_id,
@@ -28,6 +32,7 @@ class BenchmarkAgent(Agent):
         resolver,
         startup_barrier,
     ):
+        """Initialize shared deterministic workload and handler state."""
         use_agentverse_mailbox = args.transport == "agentverse"
         super().__init__(
             name="agent{}".format(agent_id),
@@ -52,12 +57,14 @@ class BenchmarkAgent(Agent):
         self.on_message(model=BenchmarkMessage)(self._benchmark_message_handler)
 
     async def _update_agent_status(self, active: bool) -> None:
+        """Report status for Agentverse while skipping local transport updates."""
         if self.args.transport == "agentverse":
             await super()._update_agent_status(active)
         else:
             del active
 
     async def _benchmark_startup_handler(self, ctx: Context):
+        """Wait for startup readiness and dispatch the configured workload."""
         if self.args.transport == "agentverse":
             try:
                 await self._register_agentverse_mailbox(ctx)
@@ -75,6 +82,7 @@ class BenchmarkAgent(Agent):
                 await asyncio.sleep(self.args.period_ms / 1000.0)
 
     async def _register_agentverse_mailbox(self, ctx: Context) -> None:
+        """Register this agent's mailbox and transport endpoints."""
         user_token = os.environ.get("AGENTVERSE_API_TOKEN")
         if not user_token:
             raise RuntimeError(
@@ -116,6 +124,7 @@ class BenchmarkAgent(Agent):
     async def _benchmark_message_handler(
         self, ctx: Context, sender: str, message: BenchmarkMessage
     ):
+        """Validate, log, and dispatch an incoming benchmark message."""
         sender_name = self.name_by_address.get(sender)
         if sender_name is None:
             ctx.logger.error("Received a benchmark message from unknown agent %s", sender)
@@ -132,18 +141,21 @@ class BenchmarkAgent(Agent):
         await self.handle_benchmark_message(ctx, sender, message)
 
     async def send_periodic_message(self, ctx: Context):
+        """Send one workload-specific benchmark message."""
         del ctx
         raise NotImplementedError
 
     async def handle_benchmark_message(
         self, ctx: Context, sender: str, message: BenchmarkMessage
     ):
+        """Handle a workload-specific incoming benchmark message."""
         del ctx, sender, message
         return None
 
     async def send_benchmark_message(
         self, ctx: Context, recipient_address: str, performative: str, conversation_id: str
     ):
+        """Create, log, and send a payload-bearing benchmark message."""
         reply_with = new_reply_with()
         recipient_name = self.name_by_address[recipient_address]
         message = BenchmarkMessage(

@@ -8,6 +8,9 @@ import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.concurrent.ThreadLocalRandom;
 
+/**
+ * Shared payload, timestamp, and benchmark logging utilities.
+ */
 public final class Tools {
     private Tools() {}
 
@@ -15,10 +18,16 @@ public final class Tools {
     //private static final DateTimeFormatter TS = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
     private static final DateTimeFormatter TS = DateTimeFormatter.ofPattern("yyyy-MM-dd' 'HH:mm:ss.SSSSSSXXX");
 
+    /**
+     * Returns the current timestamp in the benchmark log format.
+     */
     public static String nowTs() {
         return OffsetDateTime.now().format(TS);
     }
 
+    /**
+     * Generates a random alphanumeric payload of the requested size.
+     */
     public static String randomContent(int size) {
         if (size <= 0) return "";
         ThreadLocalRandom r = ThreadLocalRandom.current();
@@ -27,15 +36,18 @@ public final class Tools {
         return sb.toString();
     }
 
+    /**
+     * Returns the local portion of an agent identifier, or the string
+     * {@code null} if absent.
+     */
     public static String safeName(AID aid) {
         if (aid == null) return "null";
-        // getLocalName() bywa wygodniejsze, ale tu zachowujemy pełniejszą postać gdyby zaszła potrzeba.
         return aid.getLocalName();
     }
 
     /**
-     * Log w formacie analogicznym do Python:
-     * sender;to;performative;reply_with;conversation_id;{S|R};timestamp
+     * Logs a message in the Python benchmark format:
+     * {@code sender;to;performative;reply_with;conversation_id;{S|R};timestamp}.
      */
     public static void logMessage(ACLMessage msg, String direction) {
         String sender = safeName(msg.getSender());
@@ -49,6 +61,9 @@ public final class Tools {
                 sender, to, perf, replyWith, convId, direction, nowTs());
     }
 
+    /**
+     * Logs an agent lifecycle state with its timestamp.
+     */
     public static void logInitMessage(String state, String agentName) {
         System.out.printf("init;%s;%s;%s%n", state, agentName, nowTs());
     }

@@ -6,6 +6,10 @@ import jadex.bridge.fipa.FipaMessage;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Runs the call-for-proposals benchmark using CFP, propose, and refusal
+ * messages, then accepts one offer and rejects the remaining proposals.
+ */
 public class CfpAgent extends BaseBenchmarkAgent {
     private final List<FipaMessage> offers = new ArrayList<>();
     private final List<FipaMessage> refusals = new ArrayList<>();
@@ -35,6 +39,7 @@ public class CfpAgent extends BaseBenchmarkAgent {
             return;
         }
 
+        // A round completes only after every contacted peer has replied or refused.
         if (FipaMessage.Performative.PROPOSE.equals(perf)) {
             offers.add(msg);
         } else if (FipaMessage.Performative.REFUSE.equals(perf)) {

@@ -8,10 +8,16 @@ import jade.lang.acl.ACLMessage;
 
 import java.util.UUID;
 
+/**
+ * Coordinates benchmark start and finish messages.
+ */
 public class InitAgent extends Agent {
 
     public int runnedAgents;
 
+    /**
+     * Registers the start and completion coordination behaviours.
+     */
     @Override
     protected void setup() {
         this.runnedAgents = 0;
@@ -20,6 +26,7 @@ public class InitAgent extends Agent {
         addBehaviour(new ReceiveFinish());
     }
 
+    /** Tracks completion notifications and broadcasts the final signal. */
     private class ReceiveFinish extends OneShotBehaviour {
         @Override
         public void action() {
@@ -45,6 +52,7 @@ public class InitAgent extends Agent {
         }
     }
 
+    /** Broadcasts the benchmark start signal to every worker agent. */
     private class SendInitBehaviour extends OneShotBehaviour {
         @Override
         public void action() {

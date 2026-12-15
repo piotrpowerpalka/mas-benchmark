@@ -11,6 +11,9 @@ import java.util.List;
 import java.util.Random;
 import java.util.UUID;
 
+/**
+ * Sends one-way {@code INFORM} messages to random peers.
+ */
 public class InformAgent extends Agent {
 
     public int repetitions;
@@ -18,6 +21,9 @@ public class InformAgent extends Agent {
     private List<String> agentsSet = new ArrayList<>();
     private final Random random = new Random();
     
+    /**
+     * Configures the agent and registers message behaviours.
+     */
     @Override
     protected void setup() {
         Config cfg = Config.fromArgs(getArguments());
@@ -34,6 +40,7 @@ public class InformAgent extends Agent {
         addBehaviour(new ReceiveInform());
     }
 
+    /** Sends one benchmark payload to a random peer. */
     private class SendInformBehaviour extends OneShotBehaviour {
         @Override
         public void action() {
@@ -49,6 +56,7 @@ public class InformAgent extends Agent {
         }
     }
 
+    /** Logs incoming benchmark messages. */
     private class ReceiveInform extends CyclicBehaviour {
         private final MessageTemplate mt = MessageTemplate.MatchPerformative(ACLMessage.INFORM);
 
@@ -63,6 +71,7 @@ public class InformAgent extends Agent {
         }
     }
 
+    /** Starts the periodic benchmark after receiving the coordinator signal. */
     private class ReceiveInit extends CyclicBehaviour {
         private final MessageTemplate mt = MessageTemplate.MatchContent("Start");
 
@@ -95,7 +104,6 @@ public class InformAgent extends Agent {
     }
 
     private static int parseAgentIndex(String localName) {
-        // "agent7" -> 7
         if (localName == null) return -1;
         if (!localName.startsWith("agent")) return -1;
         try {

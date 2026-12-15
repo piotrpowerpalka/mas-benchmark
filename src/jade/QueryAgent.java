@@ -11,6 +11,10 @@ import java.util.Random;
 import java.util.UUID;
 
 
+/**
+ * Runs a query-response benchmark using {@code QUERY_REF} and {@code INFORM}
+ * messages.
+ */
 public class QueryAgent extends Agent {
 
     private int repetitions;
@@ -18,6 +22,9 @@ public class QueryAgent extends Agent {
     private List<String> agentsSet = new ArrayList<>();
     private final Random random = new Random();
 
+    /**
+     * Configures the agent and registers query and startup behaviours.
+     */
     @Override
     protected void setup() {
         Config cfg = Config.fromArgs(getArguments());
@@ -34,11 +41,12 @@ public class QueryAgent extends Agent {
         addBehaviour(new ReceiveMessage());
     }
 
+    /** Sends one query to a random peer. */
     private class SendQueryBehaviour extends OneShotBehaviour {
         @Override
         public void action() {
             String to = agentsSet.get(QueryAgent.this.random.nextInt(agentsSet.size()));
-            ACLMessage msg = new ACLMessage(ACLMessage.QUERY_REF); // "query"
+            ACLMessage msg = new ACLMessage(ACLMessage.QUERY_REF);
             msg.setSender(this.myAgent.getAID());
             msg.addReceiver(new AID(to, AID.ISLOCALNAME));
             msg.setReplyWith("rw-" + UUID.randomUUID());
@@ -50,6 +58,7 @@ public class QueryAgent extends Agent {
         }
     }
 
+    /** Replies to queries and logs both queries and responses. */
     private class ReceiveMessage extends CyclicBehaviour {
         private final MessageTemplate mt = MessageTemplate.or(
                 MessageTemplate.MatchPerformative(ACLMessage.QUERY_REF),
@@ -79,6 +88,7 @@ public class QueryAgent extends Agent {
         }
     }
 
+    /** Starts the periodic benchmark after receiving the coordinator signal. */
     private class ReceiveInit extends CyclicBehaviour {
         private final MessageTemplate mt = MessageTemplate.MatchContent("Start");
 

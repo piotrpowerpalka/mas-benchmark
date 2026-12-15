@@ -6,6 +6,7 @@ period_ms(100).
 
 !boot.
 
+// Log initialization before starting the CFP workload.
 +!boot <-
     !log_init(initializing);
     ?seed(S);
@@ -28,6 +29,7 @@ period_ms(100).
 
 +cfp_msg(Cid, Rw, Payload)[source(A)] <-
     !log_recv(A, cfp, Rw, Cid);
+    // The benchmark models a ninety-percent proposal rate.
     .random([propose,propose,propose,propose,propose,propose,propose,propose,propose,refuse], Decision);
     !new_payload(ReplyPayload);
     !new_rw(ReplyRw);
@@ -43,6 +45,7 @@ period_ms(100).
     !log_recv(A, propose, Rw, Cid);
     .count(round_recipient(Cid,A), Expected);
     if (Expected > 0) {
+        // Process only the first reply from each expected recipient.
         .count(round_reply(Cid,A), Already);
         if (Already == 0) {
             +round_reply(Cid,A);
@@ -101,6 +104,7 @@ period_ms(100).
             .count(offer(Cid, _, _), NO);
             if (NO > 0) {
                 .findall(A, offer(Cid, A, _), Offerers);
+                // Select one proposal and reject every other offer.
                 .random(Offerers, Winner);
                 !accept_winner(Cid, Winner);
                 !reject_others(Cid, Winner);
@@ -139,6 +143,7 @@ period_ms(100).
 +!pick_random_group(K, Group) <-
     .all_names(All);
     .my_name(Me);
+    // Exclude the initializer and this agent from CFP recipients.
     .findall(A, (.member(A,All) & A \== Me & A \== init), Others);
     .shuffle(Others, Shuffled);
     !take_first(K, Shuffled, Group).
@@ -163,6 +168,7 @@ period_ms(100).
 
 +!new_payload(Payload) <-
     ?content_size(Sz);
+    // Include a nanosecond timestamp alongside the configured size.
     .nano_time(T);
     Payload = payload(Sz, T).
 

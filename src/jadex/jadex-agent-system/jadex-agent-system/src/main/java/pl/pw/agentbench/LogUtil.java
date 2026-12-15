@@ -8,12 +8,17 @@ import java.time.format.DateTimeFormatter;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/** Formats benchmark lifecycle, message, and information log records. */
 public final class LogUtil {
     private static final DateTimeFormatter FMT = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
 
     private LogUtil() {
     }
 
+    /**
+     * Logs a FIPA message and its send ({@code S}) or receive ({@code R})
+     * direction.
+     */
     public static void logMessage(FipaMessage msg, String direction) {
         String sender = shortId(msg.getSender());
         String receivers = shortIds(msg.getReceivers());
@@ -29,14 +34,17 @@ public final class LogUtil {
         );
     }
 
+    /** Logs a benchmark agent initialization event. */
     public static void logInitMessage(String action, String agentName) {
         System.out.printf("init;%s;%s;%s%n", action, agentName, LocalDateTime.now().format(FMT));
     }
 
+    /** Logs a benchmark informational event. */
     public static void logInfoMessage(String action, String agentName) {
         System.out.printf("info;%s;%s;%s%n", action, agentName, LocalDateTime.now().format(FMT));
     }
 
+    /** Returns a printable agent identifier, or {@code -} when unavailable. */
     public static String shortId(IComponentIdentifier id) {
         if (id == null || id.getName() == null) {
             return "-";
@@ -44,6 +52,7 @@ public final class LogUtil {
         return id.getName();
     }
 
+    /** Returns comma-separated printable agent identifiers. */
     public static String shortIds(Set<IComponentIdentifier> ids) {
         if (ids == null || ids.isEmpty()) {
             return "-";

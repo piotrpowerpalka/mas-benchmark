@@ -1,13 +1,19 @@
+"""uAgents agent implementation for the CFP workload."""
+
 from benchmarkAgent import BenchmarkAgent
 from tools import new_conversation_id
 
 
 class CfpAgent(BenchmarkAgent):
+    """Run a call-for-proposals exchange with a sampled agent group."""
+
     def __init__(self, *args, **kwargs):
+        """Initialize state used to collect CFP responses."""
         super().__init__(*args, **kwargs)
         self.pending_cfp = {}
 
     async def send_periodic_message(self, ctx):
+        """Start one CFP conversation with the configured group size."""
         recipients = self.rng.sample(
             self.other_addresses,
             k=min(self.args.group_size, len(self.other_addresses)),
@@ -26,6 +32,7 @@ class CfpAgent(BenchmarkAgent):
             )
 
     async def handle_benchmark_message(self, ctx, sender, message):
+        """Respond to a CFP or collect a proposal response."""
         if message.performative == "cfp":
             performative = "propose" if self.rng.random() < 0.9 else "refuse"
             await self.send_benchmark_message(
@@ -38,6 +45,7 @@ class CfpAgent(BenchmarkAgent):
             await self._collect_response(ctx, sender, message)
 
     async def _collect_response(self, ctx, sender, message):
+        """Resolve a CFP after every expected agent has replied."""
         round_state = self.pending_cfp.get(message.conversation_id)
         if (
             round_state is None

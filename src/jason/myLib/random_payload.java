@@ -9,10 +9,12 @@ import jason.asSyntax.ASSyntax;
 import jason.asSyntax.NumberTerm;
 import jason.asSyntax.Term;
 
+/** Generates reproducible random payloads for inform workload messages. */
 public class random_payload extends DefaultInternalAction {
     private static final char[] ALPHABET =
             "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".toCharArray();
 
+    /** Unifies the output with a random payload derived from the supplied inputs. */
     @Override
     public Object execute(TransitionSystem ts, Unifier un, Term[] args) throws Exception {
         if (args.length != 5) {

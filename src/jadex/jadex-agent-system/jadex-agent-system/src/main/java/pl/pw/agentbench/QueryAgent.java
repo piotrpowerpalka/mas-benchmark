@@ -3,6 +3,10 @@ package pl.pw.agentbench;
 import jadex.bridge.IComponentIdentifier;
 import jadex.bridge.fipa.FipaMessage;
 
+/**
+ * Runs query/inform exchanges, replying to queries and advancing after an
+ * inform response.
+ */
 public class QueryAgent extends BaseBenchmarkAgent {
     @Override
     protected void startFirstRound() {

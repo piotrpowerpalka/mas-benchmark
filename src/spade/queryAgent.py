@@ -1,3 +1,5 @@
+"""SPADE agent implementation for the query workload."""
+
 from spade.agent import Agent
 from spade.behaviour import OneShotBehaviour, CyclicBehaviour, PeriodicBehaviour
 from spade.message import Message
@@ -11,7 +13,10 @@ import datetime
 
 
 class queryAgent(Agent):
+    """Send queries and answer incoming queries with inform messages."""
+
     async def setup(self):
+        """Initialize deterministic workload state and message handlers."""
         self.rng = random.Random(self.get("seed") * 1_000_003 + int(self.name.split("@")[0].replace("agent", "")))
         self.started_workload = False
 
@@ -39,7 +44,10 @@ class queryAgent(Agent):
     
 
     class sendMessageBehaviour(OneShotBehaviour):
+        """Send one query to a random peer."""
+
         async def run(self):
+            """Construct and send the query payload."""
             tojid = self.agent.rng.choice(self.agent.agentsSet)
             msg = Message( to=tojid, sender=self.agent.name)
             msg.set_metadata("performative", "query")
@@ -52,8 +60,11 @@ class queryAgent(Agent):
             await self.send(msg)
 
     class ReceiveMessage(CyclicBehaviour):
+        """Handle incoming queries and query replies."""
+
         async def run(self):
-            msg = await self.receive(timeout=1)  # wait for a message for 300 seconds
+            """Log a message and answer queries with inform."""
+            msg = await self.receive(timeout=1)
             if msg:
                 logMessage(msg, "R")
 
@@ -69,15 +80,21 @@ class queryAgent(Agent):
     
     
     class ReceiveInit(CyclicBehaviour):
+        """Start the periodic workload after initialization."""
+
         async def run(self):
-            msg = await self.receive(timeout=1)  # wait for a message for 300 seconds
+            """Accept the first start message once."""
+            msg = await self.receive(timeout=1)
             if msg and not self.agent.started_workload:
                 self.agent.started_workload = True
                 logMessage(msg, "R")
                 self.agent.add_behaviour(self.agent.SendTickerBehaviour(period=self.agent.period))
 
     class SendTickerBehaviour(PeriodicBehaviour):
+        """Dispatch queries at the configured period."""
+
         async def run(self):
+            """Send one query until the repetition limit is reached."""
             if self.agent.repetitions <= 0:
                 self.kill()
                 return

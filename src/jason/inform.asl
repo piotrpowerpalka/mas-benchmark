@@ -5,6 +5,7 @@ period_ms(100).
 
 !boot.
 
+// Log initialization before starting the inform workload.
 +!boot <-
     !log_init(initializing);
     ?seed(S);
@@ -36,6 +37,7 @@ period_ms(100).
     ?content_size(Sz);
     ?seed(S);
     .my_name(Me);
+    // The seed, agent name, and sequence make the random payload reproducible.
     .myLib.random_payload(Sz, S, Me, Sequence, Payload);
     !log_send(To, inform, Rw, Cid);
     .send(To, signal, inform_msg(Cid, Rw, Payload)).
@@ -43,6 +45,7 @@ period_ms(100).
 +!pick_random_other(To) <-
     .all_names(All);
     .my_name(Me);
+    // Exclude the initializer and this agent from inform recipients.
     .findall(A, (.member(A,All) & A \== Me & A \== init), Others);
     .random(Others, To).
 

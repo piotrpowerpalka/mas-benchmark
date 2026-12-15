@@ -4,7 +4,14 @@ import jadex.base.IPlatformConfiguration;
 import jadex.base.PlatformConfigurationHandler;
 import jadex.base.Starter;
 
+/** Configures and starts the Jadex benchmark platform. */
 public class Main {
+    /**
+     * Parses benchmark configuration, creates the selected worker agents, and
+     * starts the platform.
+     *
+     * @param args benchmark command-line arguments
+     */
     public static void main(String[] args) {
         BenchmarkConfig.fromArgs(args);
 

@@ -5,6 +5,7 @@ period_ms(100).
 
 !boot.
 
+// Log initialization before starting the query workload.
 +!boot <-
     !log_init(initializing);
     ?seed(S);
@@ -29,6 +30,7 @@ period_ms(100).
     !log_recv(A, query, Rw, Cid);
     !new_payload(ReplyPayload);
     !new_rw(ReplyRw);
+    // A query is answered with an inform carrying the original conversation ID.
     !log_send(A, inform, ReplyRw, Cid);
     .send(A, signal, inform_msg(Cid, ReplyRw, ReplyPayload)).
 
@@ -45,6 +47,7 @@ period_ms(100).
 +!pick_random_other(To) <-
     .all_names(All);
     .my_name(Me);
+    // Exclude the initializer and this agent from query recipients.
     .findall(A, (.member(A,All) & A \== Me & A \== init), Others);
     .random(Others, To).
 
@@ -60,6 +63,7 @@ period_ms(100).
 
 +!new_payload(Payload) <-
     ?content_size(Sz);
+    // Include a nanosecond timestamp alongside the configured size.
     .nano_time(T);
     Payload = payload(Sz, T).
 

@@ -3,6 +3,9 @@ package pl.pw.agentbench;
 import jadex.bridge.IComponentIdentifier;
 import jadex.bridge.fipa.FipaMessage;
 
+/**
+ * Repeatedly sends an inform message to a random peer and advances on receipt.
+ */
 public class InformAgent extends BaseBenchmarkAgent {
     @Override
     protected void startFirstRound() {

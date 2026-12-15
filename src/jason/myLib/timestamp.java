@@ -8,10 +8,12 @@ import jason.asSemantics.Unifier;
 import jason.asSyntax.ASSyntax;
 import jason.asSyntax.Term;
 
+/** Formats the current local timestamp for benchmark logs. */
 public class timestamp extends DefaultInternalAction {
     private static final DateTimeFormatter FORMAT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSSSS");
 
+    /** Unifies the argument with a microsecond-precision timestamp. */
     @Override
     public Object execute(TransitionSystem ts, Unifier un, Term[] args) throws Exception {
         if (args.length != 1) {

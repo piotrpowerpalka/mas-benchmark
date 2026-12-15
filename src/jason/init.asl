@@ -1,5 +1,6 @@
 !boot.
 
+// Initialize the benchmark, notify every worker, and then terminate.
 +!boot <-
     !log_init(initializing);
     !log_init(running);
@@ -8,6 +9,7 @@
 +!start <-
     .all_names(All);
     .my_name(Me);
+    // The initialization agent starts every other agent.
     .findall(A, (.member(A,All) & A \== Me), Targets);
     !send_starts(Targets);
     !stop_me.

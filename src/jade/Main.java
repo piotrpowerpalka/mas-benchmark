@@ -6,28 +6,36 @@ import jade.core.Runtime;
 import jade.wrapper.AgentController;
 import jade.wrapper.ContainerController;
 
+/**
+ * Launches a JADE container and the agents selected by the benchmark CLI.
+ */
 public class Main {
+    /**
+     * Starts the benchmark from command-line configuration.
+     *
+     * @param args benchmark options
+     * @throws Exception if the JADE runtime or an agent cannot be started
+     */
     public static void main(String[] args) throws Exception {
         System.out.println("Starting...");
 
         Config cfg = Config.fromCli(args);
 
-        // JADE runtime + main container
+        // Configure the JADE runtime and its container profile.
         Runtime rt = Runtime.instance();
         rt.setCloseVM(true);
 
         Profile p = new ProfileImpl();
-        // Jeżeli uruchamiasz zdalnie – ustaw host/port odpowiednio.
-        // Tu domyślnie: main-container lokalny; 'server' trzymamy dla kompatybilności z CLI.
+        // Remote runs must provide the appropriate main host; server remains part of the CLI contract.
         p.setParameter(Profile.MAIN_HOST, cfg.server);
         p.setParameter(Profile.GUI, "false");
         p.setParameter(Profile.MAIN_PORT, "1099");
-        p.setParameter(Profile.LOCAL_HOST, System.getenv().getOrDefault("JADE_LOCAL_HOST", cfg.containerName)); // albo mas1
+        p.setParameter(Profile.LOCAL_HOST, System.getenv().getOrDefault("JADE_LOCAL_HOST", cfg.containerName));
 
-        //ContainerController main = rt.createMainContainer(p);
+        // Create an agent container; deployment decides whether it joins a remote main container.
         ContainerController main = rt.createAgentContainer(p);
 
-        // Start agents in range
+        // Start each benchmark agent in the configured range.
         for (int cnt = cfg.fromAg; cnt <= cfg.toAg; cnt++) {
             String aname = "agent" + cnt;
             Tools.logInitMessage("initializing", aname);

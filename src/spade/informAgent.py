@@ -1,3 +1,5 @@
+"""SPADE agent implementation for the inform workload."""
+
 from spade.agent import Agent
 from spade.behaviour import OneShotBehaviour, CyclicBehaviour, PeriodicBehaviour
 from spade.message import Message
@@ -12,7 +14,10 @@ import datetime
 
 
 class informAgent(Agent):
+    """Send unsolicited inform messages to peer agents."""
+
     async def setup(self):
+        """Initialize deterministic workload state and message handlers."""
         self.rng = random.Random(self.get("seed") * 1_000_003 + int(self.name.split("@")[0].replace("agent", "")))
         self.started_workload = False
 
@@ -35,7 +40,10 @@ class informAgent(Agent):
 
         
     class sendMessageBehaviour(OneShotBehaviour):
+        """Send one inform message to a random peer."""
+
         async def run(self):
+            """Construct and send the inform payload."""
             
             tojid = self.agent.rng.choice(self.agent.agentsSet)
             msg = Message( to=tojid, sender=self.agent.name)
@@ -50,23 +58,30 @@ class informAgent(Agent):
             await self.send(msg)
 
     class ReceiveOffers(CyclicBehaviour):
+        """Log incoming inform messages."""
+
         async def run(self):
-            msg = await self.receive(15)  # wait for a message for 15 seconds
+            """Receive and log an inform message."""
+            msg = await self.receive(15)
             if msg:
                 logMessage(msg, "R")
     
     class ReceiveInit(CyclicBehaviour):
+        """Start the periodic workload after initialization."""
+
         async def run(self):
-            msg = await self.receive(30)  # wait for a message for 300 seconds
+            """Accept the first start message once."""
+            msg = await self.receive(30)
             if msg and not self.agent.started_workload:
                 self.agent.started_workload = True
                 logMessage(msg, "R")
                 self.agent.add_behaviour(self.agent.SendTickerBehaviour(period=self.agent.period))
-#            else:
-#               logInfoMessage("No init message received - something is wrong", self.agent.name)
 
     class SendTickerBehaviour(PeriodicBehaviour):
+        """Dispatch inform messages at the configured period."""
+
         async def run(self):
+            """Send one inform message until the repetition limit is reached."""
             if self.agent.repetitions <= 0:
                 self.kill()
                 return

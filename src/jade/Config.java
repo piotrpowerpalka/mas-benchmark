@@ -3,9 +3,12 @@
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Benchmark configuration shared by the launcher and JADE agents.
+ */
 final class Config {
     String server = "serverhello";
-    String password = "123456789"; // nieużywane w JADE, zostawione dla kompatybilności CLI
+    String password = "123456789"; // Unused by JADE; retained for CLI compatibility.
     int numAgents = 10;
     int fromAg = 0;
     int toAg = 9;
@@ -16,10 +19,13 @@ final class Config {
     int initAg = 1;
     String containerName = "main-container";
     long seed = 213742189290L; 
-    long period = 100L; // okres w ms dla TickerBehaviour
+    long period = 100L; // TickerBehaviour period in milliseconds.
 
+    /**
+     * Parses command-line options while retaining defaults for omitted values.
+     */
     static Config fromCli(String[] args) {
-        // Minimalistyczny parser w stylu argparse (klucze dokładnie jak w Pythonie)
+        // Minimal argparse-style parser using the Python benchmark's option names.
         Map<String, String> m = new HashMap<>();
         for (int i = 0; i < args.length; i++) {
             String a = args[i];
@@ -45,11 +51,14 @@ final class Config {
         return c;
     }
 
+    /**
+     * Reads the configuration map passed to a JADE agent.
+     */
     static Config fromArgs(Object[] args) {
         Config c = new Config();
         if (args == null || args.length == 0) return c;
 
-        // Oczekujemy Map<String,Object>
+        // JADE passes agent configuration as a single map argument.
         @SuppressWarnings("unchecked")
         Map<String, Object> m = (Map<String, Object>) args[0];
 
@@ -69,6 +78,9 @@ final class Config {
         return c;
     }
 
+    /**
+     * Converts this configuration to the argument format expected by JADE.
+     */
     Object[] toAgentArgs() {
         Map<String, Object> m = new HashMap<>();
         m.put("server", server);

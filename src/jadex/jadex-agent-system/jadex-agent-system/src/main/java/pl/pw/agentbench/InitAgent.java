@@ -10,10 +10,14 @@ import jadex.micro.annotation.OnStart;
 
 import java.util.List;
 
+/**
+ * Waits for the configured workers and broadcasts the benchmark start inform.
+ */
 public class InitAgent {
     @Agent
     protected IInternalAccess agent;
 
+    /** Starts every registered worker after the agent directory is ready. */
     @OnStart
     public void onStart() {
         LogUtil.logInitMessage("running", agent.getId().getName());

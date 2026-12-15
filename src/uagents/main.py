@@ -25,6 +25,7 @@ AGENT_CLASSES = {
 
 
 def parse_args(argv=None):
+    """Parse and validate benchmark command-line arguments."""
     parser = argparse.ArgumentParser(description="Run the uAgents benchmark.")
     parser.add_argument("--agent-count", type=int, required=True)
     parser.add_argument("--container-count", type=int, required=True)
@@ -67,6 +68,7 @@ def parse_args(argv=None):
 
 
 def _container_for_agent(agent_id, args):
+    """Map an agent ID to its containing service."""
     return min(
         ((agent_id + 1) * args.container_count - 1) // args.agent_count,
         args.container_count - 1,
@@ -74,6 +76,7 @@ def _container_for_agent(agent_id, args):
 
 
 def main(argv=None):
+    """Initialize agents and run the uAgents benchmark bureau."""
     args = parse_args(argv)
     first_agent_id = args.container_index * args.agent_count // args.container_count
     after_last_agent_id = (

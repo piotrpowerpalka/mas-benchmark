@@ -1,3 +1,5 @@
+"""SPADE agent implementation for the CFP workload."""
+
 from spade.agent import Agent
 from spade.behaviour import OneShotBehaviour, CyclicBehaviour, PeriodicBehaviour
 from spade.message import Message
@@ -11,7 +13,10 @@ import datetime
 
 
 class cfpAgent(Agent):
+    """Run a call-for-proposals exchange with a sampled agent group."""
+
     async def setup(self):
+        """Initialize deterministic workload state and message handlers."""
         self.rng = random.Random(self.get("seed") * 1_000_003 + int(self.name.split("@")[0].replace("agent", "")))
         self.started_workload = False
         
@@ -52,7 +57,10 @@ class cfpAgent(Agent):
         self.add_behaviour(self.ReceiveInit(), templateInit)
         
     class ReceiveOffers(CyclicBehaviour):
+        """Collect and resolve proposals for each active CFP conversation."""
+
         async def run(self):
+            """Record one response and resolve the CFP after all replies arrive."""
             msg = await self.receive(timeout=1) 
             if msg:     
                 logMessage(msg, "R")
@@ -78,7 +86,10 @@ class cfpAgent(Agent):
                     await self.send(reply)
 
     class sendMessageBehaviour(OneShotBehaviour):
+        """Send a CFP to a sampled group of agents."""
+
         async def run(self):
+            """Start one CFP conversation."""
             agGrp = self.agent.rng.sample(self.agent.agentsSet, self.agent.groupsize)   
             cid = "cid-" + str(uuid.uuid4())
             self.agent.auctions[cid] = {"participants": set(agGrp), "responses": {}}
@@ -94,7 +105,10 @@ class cfpAgent(Agent):
                 await self.send(msg)
 
     class ReceiveMessage(CyclicBehaviour):
+        """Handle CFP requests and proposal decisions."""
+
         async def run(self):
+            """Propose or refuse an incoming CFP."""
             msg = await self.receive(timeout=1)  
             if msg:
                 logMessage(msg, "R")
@@ -102,7 +116,8 @@ class cfpAgent(Agent):
                 if msg.get_metadata("performative") == "CFP":
                     rplymsg = msg.make_reply()
                     rplymsg.set_metadata("conversation_id", msg.get_metadata("conversation_id"))
-                    if self.agent.rng.random() <= 0.9:  # Randomly decide to accept or refuse
+                    # The workload proposes with 90% probability and otherwise refuses.
+                    if self.agent.rng.random() <= 0.9:
                         rplymsg.set_metadata("performative", "propose")
                     else:
                         rplymsg.set_metadata("performative", "refuse")
@@ -114,7 +129,10 @@ class cfpAgent(Agent):
     
     
     class ReceiveInit(CyclicBehaviour):
+        """Start the periodic workload after initialization."""
+
         async def run(self):
+            """Accept the first start message once."""
             msg = await self.receive(timeout=1)  
             if msg and not self.agent.started_workload:
                 self.agent.started_workload = True
@@ -122,7 +140,10 @@ class cfpAgent(Agent):
                 self.agent.add_behaviour(self.agent.SendTickerBehaviour(period=self.agent.period))
 
     class SendTickerBehaviour(PeriodicBehaviour):
+        """Dispatch CFP conversations at the configured period."""
+
         async def run(self):
+            """Send one CFP until the repetition limit is reached."""
             if self.agent.repetitions <= 0:
                 self.kill()
                 return

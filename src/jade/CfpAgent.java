@@ -10,6 +10,10 @@ import jade.lang.acl.MessageTemplate;
 
 import java.util.*;
 
+/**
+ * Runs the call-for-proposals benchmark protocol with a randomly sampled group
+ * of peers.
+ */
 public class CfpAgent extends Agent {
 
     private int repetitions;
@@ -21,6 +25,9 @@ public class CfpAgent extends Agent {
     private final List<ACLMessage> refusals = new ArrayList<>();
     private final Random random = new Random();
 
+    /**
+     * Configures the agent and registers the benchmark behaviours.
+     */
     @Override
     protected void setup() {
         Config cfg = Config.fromArgs(getArguments());
@@ -39,10 +46,11 @@ public class CfpAgent extends Agent {
         addBehaviour(new ReceiveOffers());
     }
 
+    /** Broadcasts one CFP round to a sampled peer group. */
     private class SendCfpBehaviour extends OneShotBehaviour {
         @Override
         public void action() {
-            // losowa próbka agentów o rozmiarze groupSize
+            // Sample each CFP group from the configured peer set.
             List<String> shuffled = new ArrayList<>(agentsSet);
             Collections.shuffle(shuffled, random);
 
@@ -64,6 +72,7 @@ public class CfpAgent extends Agent {
         }
     }
 
+    /** Collects replies and accepts one proposal after the group responds. */
     private class ReceiveOffers extends CyclicBehaviour {
         private final MessageTemplate mt = MessageTemplate.or(
                 MessageTemplate.MatchPerformative(ACLMessage.PROPOSE),
@@ -110,6 +119,7 @@ public class CfpAgent extends Agent {
         }
     }
 
+    /** Answers CFPs and logs proposal decisions without forwarding them. */
     private class ReceiveCfpAcceptReject extends CyclicBehaviour {
         private final MessageTemplate mt = MessageTemplate.or(
                 MessageTemplate.MatchPerformative(ACLMessage.CFP),
@@ -132,7 +142,7 @@ public class CfpAgent extends Agent {
             if (msg.getPerformative() == ACLMessage.CFP) {
                 ACLMessage reply = msg.createReply();
 
-                // 0.9 propose, 0.1 refuse
+                // The benchmark responds with a proposal 90% of the time.
                 if (random.nextDouble() <= 0.9) {
                     reply.setPerformative(ACLMessage.PROPOSE);
                 } else {
@@ -146,10 +156,11 @@ public class CfpAgent extends Agent {
                 send(reply);
             }
 
-            // accept/reject w tym benchmarku tylko logujemy – brak dalszej logiki (jak w Python)
+            // Proposal decisions are only logged; they do not trigger further protocol steps.
         }
     }
 
+    /** Starts the periodic benchmark after receiving the coordinator signal. */
     private class ReceiveInit extends CyclicBehaviour {
         private final MessageTemplate mt = MessageTemplate.MatchContent("Start");
 

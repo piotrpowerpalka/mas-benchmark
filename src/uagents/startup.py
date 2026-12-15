@@ -1,3 +1,5 @@
+"""Readiness coordination helpers for the uAgents benchmark."""
+
 import asyncio
 from contextlib import suppress
 
@@ -6,6 +8,7 @@ CONNECT_TIMEOUT_SECONDS = 0.25
 
 
 async def _close_connection(reader, writer):
+    """Close an accepted readiness connection."""
     del reader
     writer.close()
     with suppress(OSError):
@@ -13,6 +16,7 @@ async def _close_connection(reader, writer):
 
 
 async def _tcp_port_ready(host, port):
+    """Return whether a TCP service accepts a connection."""
     try:
         _, writer = await asyncio.wait_for(
             asyncio.open_connection(host, port),
@@ -28,7 +32,10 @@ async def _tcp_port_ready(host, port):
 
 
 class StartupBarrier:
+    """Coordinate local agent and cross-container benchmark readiness."""
+
     def __init__(self, args, coordinator_agent_id, local_agent_count):
+        """Initialize readiness state for one container."""
         self.args = args
         self.coordinator_agent_id = coordinator_agent_id
         self.local_agent_count = local_agent_count
@@ -40,6 +47,7 @@ class StartupBarrier:
         self._server = None
 
     def fail(self, agent_id, error, logger):
+        """Publish a startup failure to all waiting agents."""
         if self._failure is None:
             self._failure = error
         logger.error(
@@ -51,6 +59,7 @@ class StartupBarrier:
         self._event.set()
 
     async def wait(self, agent_id, logger):
+        """Wait until all benchmark containers are ready."""
         self._local_ready_agents.add(agent_id)
         if len(self._local_ready_agents) == self.local_agent_count:
             self._local_ready_event.set()
@@ -90,6 +99,7 @@ class StartupBarrier:
         return self.ready
 
     async def _wait_for_containers(self):
+        """Start the readiness service and wait for every other container."""
         loop = asyncio.get_running_loop()
         deadline = loop.time() + self.args.startup_timeout
 

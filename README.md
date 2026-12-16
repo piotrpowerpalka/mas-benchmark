@@ -1,8 +1,8 @@
 # MAS-Benchmark: Containerized Evaluation Framework for Multi-Agent Platforms
 
-<img width="1536" height="1024" alt="f98c2eb5-e938-408a-8fff-16dd56ceb49c" src="https://github.com/user-attachments/assets/007242d0-75f5-410e-8cc6-f08849518c50" />
+<img width="1672" height="941" alt="Infografika MAS-BENCHMARK_ platforma testowa" src="https://github.com/user-attachments/assets/3b6b7dba-5ef4-43a0-8555-d1f244fed84d" />
 
-A reproducible, containerized benchmarking framework for the quantitative evaluation of multi-agent platforms (MAPs) using **FIPA-inspired interaction protocol workloads**.
+MAS-BENCHMARK, an open-source, Docker-based benchmarking framework designed around comparability, usability, reproducibility, validity, and extensibility
 
 This project operationalizes three representative interaction patterns - **Inform**, **Query**, and **Contract Net Protocol (CNP)** - and evaluates platforms using a common set of communication, lifecycle, and resource-efficiency metrics. The framework is designed to improve **reproducibility**, **comparability**, and **extensibility** of experimental studies on multi-agent systems.
 
@@ -31,11 +31,12 @@ The framework is demonstrated on a comparative study of:
 
 The framework is built around five design goals:
 
-- **Reproducibility** - experiments are defined through containerized deployment and explicit parameterization.
 - **Comparability** - platforms are evaluated using shared workloads, measurement points, and reporting formats.
-- **Extensibility** - new platforms, transports, and metrics can be added with limited changes.
-- **Measurement validity** - repeated interactions, standardized logging, and consistent post-processing support systematic evaluation.
 - **Practical usability** - experiments are executed through a unified runner workflow.
+- **Reproducibility** - experiments are defined through containerized deployment and explicit parameterization.
+- **Measurement validity** - repeated interactions, standardized logging, and consistent post-processing support systematic evaluation.
+- **Extensibility** - new platforms, transports, and metrics can be added with limited changes.
+
 
 ---
 

@@ -1,4 +1,4 @@
-# Containerized Evaluation Framework for Multi-Agent Platforms
+# MAS-Benchmark: Containerized Evaluation Framework for Multi-Agent Platforms
 
 <img width="1536" height="1024" alt="f98c2eb5-e938-408a-8fff-16dd56ceb49c" src="https://github.com/user-attachments/assets/007242d0-75f5-410e-8cc6-f08849518c50" />
 

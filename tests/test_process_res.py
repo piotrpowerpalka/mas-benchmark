@@ -422,21 +422,21 @@ class ProcessResTests(unittest.TestCase):
 
     def test_seed_is_applied_to_generated_compose_and_jason_files(self):
         compose = gen_compose.gen_compose(
-            "jade", 1, 2, 1, 10, "inform", 1, seed=77
+            "jade", 3, 10, 1, 10, "inform", 1, seed=77
         )
         self.assertIn("--seed 77", compose)
         spade_compose = gen_compose.gen_compose(
-            "prosody", 1, 2, 1, 10, "inform", 1, seed=88
+            "prosody", 3, 10, 1, 10, "inform", 1, seed=88
         )
         self.assertIn("--seed 88", spade_compose)
         jason_compose = gen_compose.gen_compose(
-            "jason", 1, 2, 1, 10, "inform", 1, seed=99
+            "jason", 3, 10, 1, 10, "inform", 1, seed=99
         )
         self.assertIn("mas0:", jason_compose)
 
         with tempfile.TemporaryDirectory() as temporary_directory:
             gen_compose._write_jason_project(
-                temporary_directory, 1, 2, 1, 10, "inform", 1, 77, 250
+                temporary_directory, 3, 10, 1, 10, "inform", 1, 77, 250
             )
             project = Path(temporary_directory) / "jason"
             inform = (project / "inform.asl").read_text(encoding="utf-8")
@@ -498,13 +498,13 @@ class ProcessResTests(unittest.TestCase):
         for platform in ("prosody", "tigase"):
             with self.subTest(platform=platform):
                 compose = gen_compose.gen_compose(
-                    platform, 8, 256, 10, 1024, "inform", 3
+                    platform, 3, 10, 10, 1024, "inform", 3
                 )
                 self.assertEqual(compose.count("      build:\n"), 1)
                 self.assertEqual(
-                    compose.count("image: ${COMPOSE_PROJECT_NAME}-mas:latest"), 8
+                    compose.count("image: ${COMPOSE_PROJECT_NAME}-mas:latest"), 3
                 )
-                self.assertEqual(compose.count("pull_policy: never"), 8)
+                self.assertEqual(compose.count("pull_policy: never"), 3)
 
     def test_spade_platform_aliases_match_canonical_compose(self):
         for alias, platform in (
@@ -513,23 +513,23 @@ class ProcessResTests(unittest.TestCase):
         ):
             with self.subTest(alias=alias):
                 self.assertEqual(
-                    gen_compose.gen_compose(alias, 1, 2, 1, 10, "inform", 1),
-                    gen_compose.gen_compose(platform, 1, 2, 1, 10, "inform", 1),
+                    gen_compose.gen_compose(alias, 3, 10, 1, 10, "inform", 1),
+                    gen_compose.gen_compose(platform, 3, 10, 1, 10, "inform", 1),
                 )
 
     def test_jason_compose_builds_shared_image_only_once(self):
         compose = gen_compose.gen_compose(
-            "jason", 8, 16, 1, 10, "inform", 1
+            "jason", 3, 10, 1, 10, "inform", 1
         )
 
         self.assertEqual(compose.count("dockerfile: Dockerfile.jason"), 1)
-        self.assertEqual(compose.count("image: jasonmas:latest"), 8)
+        self.assertEqual(compose.count("image: jasonmas:latest"), 3)
 
     def test_uagents_compose_uses_agents_without_a_server_container(self):
         compose = gen_compose.gen_compose(
             "uagents",
-            2,
-            5,
+            3,
+            10,
             3,
             1024,
             "cfp",
@@ -540,8 +540,9 @@ class ProcessResTests(unittest.TestCase):
 
         self.assertIn("mas0:", compose)
         self.assertIn("mas1:", compose)
+        self.assertIn("mas2:", compose)
         self.assertIn("dockerfile: Dockerfile.uagents", compose)
-        self.assertIn('- "5"', compose)
+        self.assertIn('- "10"', compose)
         self.assertIn("- cfp", compose)
         self.assertIn("- local", compose)
         self.assertIn('- "77"', compose)
@@ -551,14 +552,14 @@ class ProcessResTests(unittest.TestCase):
         for platform in ("prosody", "jade", "uagents", "uagents-agentverse"):
             with self.subTest(platform=platform):
                 compose = gen_compose.gen_compose(
-                    platform, 1, 2, 1, 10, "CNP", 1
+                    platform, 3, 10, 1, 10, "CNP", 1
                 )
                 self.assertIn("cfp", compose.lower())
                 self.assertNotIn("cnp", compose.lower())
 
         with tempfile.TemporaryDirectory() as temporary_directory:
             gen_compose._write_jason_project(
-                temporary_directory, 1, 2, 1, 10, "CNP", 1, 77, 250
+                temporary_directory, 3, 10, 1, 10, "CNP", 1, 77, 250
             )
             project = Path(temporary_directory) / "jason"
             self.assertTrue((project / "cfp.asl").exists())
@@ -567,8 +568,8 @@ class ProcessResTests(unittest.TestCase):
     def test_uagents_agentverse_compose_uses_mailbox_transport(self):
         compose = gen_compose.gen_compose(
             "uagents-agentverse",
-            2,
-            2,
+            3,
+            10,
             3,
             1024,
             "cfp",
@@ -587,7 +588,7 @@ class ProcessResTests(unittest.TestCase):
 
     def test_uagents_agentverse_supports_multiple_agents_per_container(self):
         compose = gen_compose.gen_compose(
-            "uagents-agentverse", 2, 10, 1, 10, "inform", 1
+            "uagents-agentverse", 3, 10, 1, 10, "inform", 1
         )
 
         self.assertIn("- agentverse", compose)
@@ -630,8 +631,8 @@ class ProcessResTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as temporary_directory:
                 gen_compose._write_jason_project(
                     temporary_directory,
-                    1,
-                    2,
+                    3,
+                    10,
                     3,
                     10,
                     workload,
@@ -652,8 +653,8 @@ class ProcessResTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as temporary_directory:
                 gen_compose._write_jason_project(
                     temporary_directory,
-                    1,
-                    2,
+                    3,
+                    10,
                     3,
                     10,
                     workload,

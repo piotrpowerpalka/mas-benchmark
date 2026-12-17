@@ -1,5 +1,9 @@
 # MAS-Benchmark: Containerized Evaluation Framework for Multi-Agent Platforms
 
+[![Release](https://img.shields.io/github/v/release/piotrpowerpalka/mas-benchmark?display_name=tag)](https://github.com/piotrpowerpalka/mas-benchmark/releases)
+[![License](https://img.shields.io/github/license/piotrpowerpalka/mas-benchmark)](LICENSE)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.19068772-blue)](https://doi.org/10.5281/zenodo.19068772)
+
 <img width="1672" height="941" alt="Infografika MAS-BENCHMARK_ platforma testowa" src="https://github.com/user-attachments/assets/3b6b7dba-5ef4-43a0-8555-d1f244fed84d" />
 
 MAS-BENCHMARK, an open-source, Docker-based benchmarking framework designed around comparability, usability, reproducibility, validity, and extensibility

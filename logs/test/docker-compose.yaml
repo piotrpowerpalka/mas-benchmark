@@ -20,6 +20,8 @@ services:
       container_name: mas0
       build:
         context: .
+      environment:
+        SPADE_AGENT_PASSWORD: ${SPADE_AGENT_PASSWORD:?Generate_test_environment_first}
       command: python -u main.py -f 0 -t 49 -n 100 -r 100 -x 999 -i 0 -c inform -g 30
       deploy:
         resources:
@@ -34,6 +36,8 @@ services:
       container_name: mas1
       build:
         context: .
+      environment:
+        SPADE_AGENT_PASSWORD: ${SPADE_AGENT_PASSWORD:?Generate_test_environment_first}
       command: python -u main.py -f 50 -t 99 -n 100 -r 100 -x 999 -i 1 -c inform -g 30
       deploy:
         resources:

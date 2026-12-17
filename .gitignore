@@ -7,3 +7,8 @@ mas-aggregated/*
 src/jadex/.gradle/*
 src/jason/.gradle/*
 src.jason/bin/*
+
+# Run-local Prosody certificates and private keys.
+**/prosody/certs/ca.crt
+**/prosody/certs/localhost.crt
+**/prosody/certs/localhost.key

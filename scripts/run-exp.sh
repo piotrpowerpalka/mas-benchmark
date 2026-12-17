@@ -43,7 +43,9 @@ if [ "$XMPP" == "prosody" ] || [ "$XMPP" == "tigase" ]; then
     cp "$ROOT_DIR"/src/spade/prosody/* "$LOGDIR/prosody"/. -r
     cp "$ROOT_DIR"/src/spade/tigase/* "$LOGDIR/tigase"/. -r
     cp "$ROOT_DIR/dockers/Dockerfile.spade" "$LOGDIR"/Dockerfile
+    cp "$ROOT_DIR/.dockerignore" "$LOGDIR"/.dockerignore
     cp "$ROOT_DIR"/src/spade/*.py "$LOGDIR"/. -r
+    python3 "$ROOT_DIR/scripts/prepare_test_environment.py" "$LOGDIR" "$XMPP" || exit 1
 fi
 
 if [ "$XMPP" == "jade" ]; then

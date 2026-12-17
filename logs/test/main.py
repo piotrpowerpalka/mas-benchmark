@@ -12,10 +12,15 @@ from tools import *
 import traceback
 import argparse
 import asyncio
+import os
 
 parser = argparse.ArgumentParser(description="Multi-agent benchmark")
 parser.add_argument("-s", "--server", type=str, help="Server hostname", default="serverhello")
-parser.add_argument("-p", "--password", type=str, help="Agent password", default="123456789")
+parser.add_argument(
+    "--insecure-tls",
+    action="store_true",
+    help="Disable certificate verification for local Tigase tests",
+)
 parser.add_argument("-n", "--numagents", type=int, help="Total number of agents", default=10)
 parser.add_argument("-f", "--fromag", type=int, help="Starting agent number on this docker", default=0)
 parser.add_argument("-t", "--toag", type=int, help="Ending agent number on this docker", default=9)
@@ -25,6 +30,9 @@ parser.add_argument("-x", "--content-size", type=int, help="Size of content [byt
 parser.add_argument("-r", "--repetitions-num", type=int, help="Number of repetitions", default="10")
 parser.add_argument("-i", "--initag", type=int, help="Run the initAgent", default=0)
 args = parser.parse_args()
+agent_password = os.environ.get("SPADE_AGENT_PASSWORD")
+if not agent_password:
+    parser.error("Set SPADE_AGENT_PASSWORD in the local test environment")
 
 
 async def main():
@@ -33,7 +41,7 @@ async def main():
     config = {}
     config["numagents"] = args.numagents
     config["server"] = args.server
-    config["password"] = args.password
+    config["password"] = agent_password
     config["fromag"] = args.fromag
     config["toag"] = args.toag
     config["initag"] = args.initag
@@ -48,7 +56,7 @@ async def main():
                 
         
         if config["communication-type"] == "inform":
-            agnt = informAgent(aname, config["password"], verify_security=False)
+            agnt = informAgent(aname, config["password"], verify_security=not args.insecure_tls)
             agnt.set("server", config["server"])
             agnt.set("fromag", config["fromag"])
             agnt.set("toag", config["toag"])
@@ -59,7 +67,7 @@ async def main():
             agarr.append(agnt)
 
         if config["communication-type"] == "query":
-            agnt = queryAgent(aname, config["password"], verify_security=False)
+            agnt = queryAgent(aname, config["password"], verify_security=not args.insecure_tls)
             agnt.set("server", config["server"])
             agnt.set("fromag", config["fromag"])
             agnt.set("toag", config["toag"])
@@ -70,7 +78,7 @@ async def main():
             agarr.append(agnt)
 
         if config["communication-type"] == "cfp":
-            agnt = cfpAgent(aname, config["password"], verify_security=False)
+            agnt = cfpAgent(aname, config["password"], verify_security=not args.insecure_tls)
             agnt.set("server", config["server"])
             agnt.set("fromag", config["fromag"])
             agnt.set("toag", config["toag"])
@@ -82,7 +90,7 @@ async def main():
             agarr.append(agnt)
 
     if config["initag"] == 1:
-        initag = initAgent("agent-init@{}".format(config["server"]), config["password"], verify_security=False)
+        initag = initAgent("agent-init@{}".format(config["server"]), config["password"], verify_security=not args.insecure_tls)
         initag.set("server", config["server"])
         initag.set("fromag", config["fromag"])
         initag.set("toag", config["toag"])

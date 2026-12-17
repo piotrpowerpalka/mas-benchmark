@@ -1,0 +1,3 @@
+.env
+prosody/certs/localhost.key
+tigase/config/config.tdsl

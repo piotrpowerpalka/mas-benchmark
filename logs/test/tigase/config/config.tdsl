@@ -11,7 +11,7 @@ dataSource () {
 }
 http () {
     setup () {
-        'admin-password' = 'admin'
+        'admin-password' = '__TIGASE_ADMIN_PASSWORD__'
         'admin-user' = 'admin'
     }
 }

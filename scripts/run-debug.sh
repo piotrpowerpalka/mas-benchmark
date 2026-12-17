@@ -31,14 +31,16 @@ mkdir -p "$LOGDIR/tigase"
 cp "$ROOT_DIR"/src/spade/prosody/* "$LOGDIR/prosody"/. -r
 cp "$ROOT_DIR"/src/spade/tigase/* "$LOGDIR/tigase"/. -r
 cp "$ROOT_DIR"/dockers/Dockerfile.spade "$LOGDIR"/Dockerfile
+cp "$ROOT_DIR/.dockerignore" "$LOGDIR"/.dockerignore
 cp "$ROOT_DIR"/src/spade/*.py "$LOGDIR"/. -r
+python3 "$ROOT_DIR/scripts/prepare_test_environment.py" "$LOGDIR" "$XMPP" || exit 1
 
 cd "$LOGDIR" || exit 1
 
 DOCKER_COMPOSE_NAME="docker-compose-$XMPP-c$CONTAINERS-n$NUM_AGENTS-r$REPEATS-ms$MESSAGE_SIZE-$COMM_TYPE-g$GROUP_SIZE-m$MEMSIZE-cpu$CPUS.yaml"
 
 echo "Generating docker compose file: $DOCKER_COMPOSE_NAME"
-python3 "$ROOT_DIR/scripts/gen_compose.py" "$DOCKER_COMPOSE_NAME" "$XMPP" "$CONTAINERS" "$NUM_AGENTS" "$REPEATS" "$MESSAGE_SIZE" "$COMM_TYPE" "$GROUP_SIZE" "$MEMSIZE" "$CPUS"
+python3 "$ROOT_DIR/scripts/gen_compose.py" "$DOCKER_COMPOSE_NAME" "$XMPP" "$CONTAINERS" "$NUM_AGENTS" "$REPEATS" "$MESSAGE_SIZE" "$COMM_TYPE" "$GROUP_SIZE" "$MEMSIZE" "$CPUS" "100" || exit 1
 
 docker compose -f "$DOCKER_COMPOSE_NAME" up --build
 

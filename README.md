@@ -188,6 +188,24 @@ This keeps all Python-based workloads and analysis scripts isolated from the glo
 - Python (for analysis scripts)
 - Local virtual environment configured via `.venv`
 
+### Local test credentials and certificates
+
+The SPADE runners generate per-experiment passwords and TLS material in the
+ignored experiment directory before starting Docker Compose. The Prosody
+certificate is signed by a short-lived local test CA; the client image trusts
+that CA and verifies the server certificate. The private key and generated
+Tigase config are excluded from the Docker build context. These credentials and
+certificates are for isolated benchmark runs only; do not commit or publish the
+generated experiment directory.
+
+To prepare the checked-in Prosody sample directory for a manual run, execute
+`python scripts/prepare_test_environment.py logs/test prosody` from the
+repository root before starting its Compose file.
+
+Tigase's bundled test certificate is not provisioned by this setup, so its
+SPADE clients explicitly use `--insecure-tls`. Prefer Prosody when certificate
+verification is required.
+
 ### Automated tests
 
 After installing the project dependencies, run the automated test suite with:

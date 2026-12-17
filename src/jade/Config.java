@@ -8,7 +8,7 @@ import java.util.Map;
  */
 final class Config {
     String server = "serverhello";
-    String password = "123456789"; // Unused by JADE; retained for CLI compatibility.
+    String password = ""; // Unused by JADE; retained for CLI compatibility.
     int numAgents = 10;
     int fromAg = 0;
     int toAg = 9;

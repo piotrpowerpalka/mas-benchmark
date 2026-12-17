@@ -221,9 +221,9 @@ def gen_compose(xmpp, numOfContainers, numOfAgents, repeats, messageSize, commTy
         - "5422:5222"
       environment:
         - DB_ROOT_USER=admin
-        - DB_ROOT_PASS=admin
+        - DB_ROOT_PASS=${TIGASE_DB_PASSWORD:?Generate_test_environment_first}
         - ADMIN_JID=admin@serverhello
-        - ADMIN_PASSWORD=admin
+        - ADMIN_PASSWORD=${TIGASE_ADMIN_PASSWORD:?Generate_test_environment_first}
       volumes:
         - ./tigase/config/tigase.conf:/home/tigase/tigase-server/etc/tigase.conf
         - ./tigase/config/config.tdsl:/home/tigase/tigase-server/etc/config.tdsl
@@ -319,11 +319,12 @@ def gen_compose(xmpp, numOfContainers, numOfAgents, repeats, messageSize, commTy
         - ./ready:/tmp/mas-ready
       environment:
         MAS_READY_DIR: /tmp/mas-ready
+        SPADE_AGENT_PASSWORD: ${{SPADE_AGENT_PASSWORD:?Generate_test_environment_first}}
       ulimits:
         nofile:
           soft: 65536
           hard: 65536
-      command: python -u main.py -f {} -t {} -n {} -r {} -x {} -i {} -c {} -g {} --period {} --seed {}
+      command: python -u main.py -f {} -t {} -n {} -r {} -x {} -i {} -c {} -g {} --period {} --seed {}{}
       deploy:
         resources:
           limits:
@@ -331,7 +332,7 @@ def gen_compose(xmpp, numOfContainers, numOfAgents, repeats, messageSize, commTy
             cpus: {}
       depends_on:
       - serverhello
-    """.format(i, build_config, i, i * numOfAgents // numOfContainers, (i+1) * numOfAgents // numOfContainers - 1, numOfAgents, repeats, messageSize, "1" if i == numOfContainers - 1 else "0", commType, groupsize, period, seed, memsize, cpus)
+    """.format(i, build_config, i, i * numOfAgents // numOfContainers, (i+1) * numOfAgents // numOfContainers - 1, numOfAgents, repeats, messageSize, "1" if i == numOfContainers - 1 else "0", commType, groupsize, period, seed, " --insecure-tls" if xmpp == "tigase" else "", memsize, cpus)
 
   if (xmpp == "jade"):
     for i in range(numOfContainers):

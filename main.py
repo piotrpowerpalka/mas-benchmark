@@ -8,23 +8,30 @@ from testAgent import *
 from initAgent import *
 import traceback
 import argparse
+import os
 
 
 DEFAULT_HOST = "serverhello"
-AGENT_PASSWORD = "123456789"
 
 
 async def main():
     print("Starting...")
+    agent_password = os.environ.get("SPADE_AGENT_PASSWORD")
+    if not agent_password:
+        raise RuntimeError("Set SPADE_AGENT_PASSWORD before starting the test agents.")
     agarr = []
 
     for cnt in range(0,10):
         aname = "agent{}@{}".format(cnt, DEFAULT_HOST)
         print(f"Initalizing agent {aname}")
-        agnt = testAgent(aname, AGENT_PASSWORD, verify_security=False)
+        agnt = testAgent(aname, agent_password, verify_security=True)
         agarr.append(agnt)    
     
-    initag = initAgent("initagent@{}".format(DEFAULT_HOST), AGENT_PASSWORD, verify_security=False)
+    initag = initAgent(
+        "initagent@{}".format(DEFAULT_HOST),
+        agent_password,
+        verify_security=True,
+    )
 
     try:
         for cnt in range(0,10):

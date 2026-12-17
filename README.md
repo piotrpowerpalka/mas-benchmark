@@ -188,6 +188,17 @@ This keeps all Python-based workloads and analysis scripts isolated from the glo
 - Python (for analysis scripts)
 - Local virtual environment configured via `.venv`
 
+### Automated tests
+
+After installing the project dependencies, run the automated test suite with:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The suite checks Compose generation and parser/report behavior using small
+synthetic logs. GitHub Actions runs it on pushes and pull requests.
+
 ### Typical workflow
 
 The experiment runner is a Bash script. Run it from a Bash-compatible terminal. If you use WSL, create and activate the virtual environment inside WSL; a Windows `.venv` cannot be used by Linux Python.

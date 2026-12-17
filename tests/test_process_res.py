@@ -1,8 +1,13 @@
 import ast
 import csv
+import re
+import sys
 import tempfile
 import unittest
+from collections import Counter
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import process_res
 import process_res_group
@@ -441,6 +446,53 @@ class ProcessResTests(unittest.TestCase):
             self.assertIn(".myLib.random_payload(Sz, S, Me, Sequence, Payload);", inform)
             self.assertTrue((project / "myLib" / "random_payload.java").is_file())
             self.assertTrue((project / "myLib" / "timestamp.java").is_file())
+
+    def test_uneven_agent_counts_are_balanced_in_compose_ranges(self):
+        for platform in ("jade", "prosody", "tigase"):
+            with self.subTest(platform=platform):
+                compose = gen_compose.gen_compose(
+                    platform, 3, 10, 1, 10, "inform", 1
+                )
+                ranges = [
+                    (int(start), int(end))
+                    for start, end in re.findall(r"-f (\d+) -t (\d+)", compose)
+                ]
+
+                self.assertEqual(ranges, [(0, 2), (3, 5), (6, 9)])
+                counts = [end - start + 1 for start, end in ranges]
+                self.assertEqual(sum(counts), 10)
+                self.assertLessEqual(max(counts) - min(counts), 1)
+
+    def test_uneven_agent_counts_are_balanced_in_jason_project(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            compose_path = root / "docker-compose.yml"
+            gen_compose.compose_tofile(
+                str(compose_path),
+                "jason",
+                3,
+                10,
+                1,
+                10,
+                "inform",
+                1,
+                "1GB",
+                "1",
+                "100",
+                "7",
+            )
+            mas_file = root / "jason" / "benchmark.mas2j"
+            assignments = re.findall(
+                r'agent(\d+) inform\.asl at "mas(\d+)";',
+                mas_file.read_text(encoding="utf-8"),
+            )
+
+        self.assertEqual(
+            [int(agent_id) for agent_id, _ in assignments], list(range(10))
+        )
+        counts = Counter(container_id for _, container_id in assignments)
+        self.assertEqual([counts[str(index)] for index in range(3)], [4, 3, 3])
+        self.assertLessEqual(max(counts.values()) - min(counts.values()), 1)
 
     def test_spade_compose_builds_one_project_image_for_all_agent_containers(self):
         for platform in ("prosody", "tigase"):

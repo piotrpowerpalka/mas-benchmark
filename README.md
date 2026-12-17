@@ -4,9 +4,19 @@
 [![License](https://img.shields.io/github/license/piotrpowerpalka/mas-benchmark)](LICENSE)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.19068772-blue)](https://doi.org/10.5281/zenodo.19068772)
 
+![Python](https://img.shields.io/badge/Python-analysis%20%26%20workloads-3776AB?logo=python&logoColor=white)
+![Java](https://img.shields.io/badge/Java-agent%20platforms-ED8B00?logo=openjdk&logoColor=white)
+![Bash](https://img.shields.io/badge/Bash-experiment%20runner-4EAA25?logo=gnubash&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-containerized%20experiments-2496ED?logo=docker&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker%20Compose-multi--container%20deployments-2496ED?logo=docker&logoColor=white)
+![Gradle](https://img.shields.io/badge/Gradle-Java%20builds-02303A?logo=gradle&logoColor=white)
+![YAML](https://img.shields.io/badge/YAML-configuration%20%26%20logs-CB171E?logo=yaml&logoColor=white)
+
 <img width="1672" height="941" alt="Infografika MAS-BENCHMARK_ platforma testowa" src="https://github.com/user-attachments/assets/3b6b7dba-5ef4-43a0-8555-d1f244fed84d" />
 
 MAS-BENCHMARK, an open-source, Docker-based benchmarking framework designed around comparability, usability, reproducibility, validity, and extensibility
+
+**Technology stack:** Python powers workload and analysis scripts; Java is used by the agent platforms; Bash runs experiments; Docker Compose coordinates containers; Gradle builds Java components; YAML stores configuration and logs. Evaluated platforms include JADE, SPADE, Jason, and uAgents, with Prosody or Tigase as XMPP services and optional Agentverse Mailboxes for uAgents.
 
 This project operationalizes three representative interaction patterns - **Inform**, **Query**, and **Contract Net Protocol (CNP)** - and evaluates platforms using a common set of communication, lifecycle, and resource-efficiency metrics. The framework is designed to improve **reproducibility**, **comparability**, and **extensibility** of experimental studies on multi-agent systems.
 

@@ -2,7 +2,7 @@
 
 [![Release](https://img.shields.io/github/v/release/piotrpowerpalka/mas-benchmark?display_name=tag)](https://github.com/piotrpowerpalka/mas-benchmark/releases)
 [![License](https://img.shields.io/github/license/piotrpowerpalka/mas-benchmark)](LICENSE)
-[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.19068772-blue)](https://doi.org/10.5281/zenodo.19068772)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25292359-blue)](https://doi.org/10.5281/zenodo.25292359)
 
 ![Python](https://img.shields.io/badge/Python-analysis%20%26%20workloads-3776AB?logo=python&logoColor=white)
 ![Java](https://img.shields.io/badge/Java-agent%20platforms-ED8B00?logo=openjdk&logoColor=white)

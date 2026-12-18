@@ -4,6 +4,11 @@ title: "Containerized Evaluation Framework for Multi-Agent Platforms"
 version: "1.0.0"
 date-released: 2026-12-17
 
+version: "1.0.1"
+date-released: 2026-12-18
+url: "https://github.com/piotrpowerpalka/mas-benchmark/releases/tag/v1.0.1"
+
+
 authors:
   - family-names: "Pałka"
     given-names: "Piotr"

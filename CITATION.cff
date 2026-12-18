@@ -1,9 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "Containerized Evaluation Framework for Multi-Agent Platforms"
-version: "1.0.0"
-date-released: 2026-12-17
-
 version: "1.0.1"
 date-released: 2026-12-18
 url: "https://github.com/piotrpowerpalka/mas-benchmark/releases/tag/v1.0.1"

@@ -4,4 +4,5 @@ matplotlib>=3.8
 scipy>=1.11
 seaborn>=0.13
 spade>=3.2.0
+sqlalchemy[asyncio]
 cryptography>=42.0

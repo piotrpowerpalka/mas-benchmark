@@ -12,38 +12,29 @@
 ![Gradle](https://img.shields.io/badge/Gradle-Java%20builds-02303A?logo=gradle&logoColor=white)
 ![YAML](https://img.shields.io/badge/YAML-configuration%20%26%20logs-CB171E?logo=yaml&logoColor=white)
 
-<img width="1672" height="941" alt="Infografika MAS-BENCHMARK_ platforma testowa" src="https://github.com/user-attachments/assets/3b6b7dba-5ef4-43a0-8555-d1f244fed84d" />
+<img width="1672" height="941" alt="MAS-Benchmark framework overview" src="https://github.com/user-attachments/assets/3b6b7dba-5ef4-43a0-8555-d1f244fed84d" />
 
-MAS-BENCHMARK, an open-source, Docker-based benchmarking framework designed around comparability, usability, reproducibility, validity, and extensibility
+MAS-BENCHMARK is an open-source, Docker-based framework for systematically evaluating the performance of multi-agent platforms. It addresses differences in workload design, infrastructure, measurement procedures, and runtime configuration by combining protocol-driven workloads, containerized execution, standardized logging, and automated analysis.
 
-**Technology stack:** Python powers workload and analysis scripts; Java is used by the agent platforms; Bash runs experiments; Docker Compose coordinates containers; Gradle builds Java components; YAML stores configuration and logs. Evaluated platforms include JADE, SPADE, Jason, and uAgents, with Prosody or Tigase as XMPP services and optional Agentverse Mailboxes for uAgents.
+The framework supports three FIPA-inspired workloads (**Inform**, **Query**, and **Contract Net Protocol**) and provides communication, lifecycle, and resource-efficiency metrics.
 
-This project operationalizes three representative interaction patterns - **Inform**, **Query**, and **Contract Net Protocol (CNP)** - and evaluates platforms using a common set of communication, lifecycle, and resource-efficiency metrics. The framework is designed to improve **reproducibility**, **comparability**, and **extensibility** of experimental studies on multi-agent systems.
+## Table of contents
 
----
+- [Overview](#overview)
+- [Supported platforms and workloads](#supported-platforms-and-workloads)
+- [Architecture and experiment configuration](#architecture-and-experiment-configuration)
+- [Getting started](#getting-started)
+- [Running experiments](#running-experiments)
+- [Analyzing results](#analyzing-results)
+- [Measurement methodology](#measurement-methodology)
+- [Reproducibility](#reproducibility)
+- [Limitations and future work](#limitations-and-future-work)
+- [Recent project updates](#recent-project-updates)
+- [License](#license)
 
 ## Overview
 
-Quantitative comparison of multi-agent platforms is often difficult because published experiments differ in workload design, infrastructure, measurement procedures, and runtime configuration. The framework described in the accompanying paper addresses this gap by combining:
-
-- **explicit protocol-driven workloads**,
-- **Docker-based execution environments**,
-- **unified metric definitions**, and
-- **scripted post-processing of experiment logs**.
-
-The framework is demonstrated on a comparative study of:
-
-- **JADE**
-- **SPADE + Prosody**
-- **SPADE + Tigase**
-- **Jason on JADE infrastructure**
-- **uAgents**
-
----
-
-## Goals
-
-The framework is built around five design goals:
+### Design goals
 
 - **Comparability** - platforms are evaluated using shared workloads, measurement points, and reporting formats.
 - **Practical usability** - experiments are executed through a unified runner workflow.
@@ -51,56 +42,45 @@ The framework is built around five design goals:
 - **Measurement validity** - repeated interactions, standardized logging, and consistent post-processing support systematic evaluation.
 - **Extensibility** - new platforms, transports, and metrics can be added with limited changes.
 
+### Technology stack
 
----
+- **Python** — workload implementations, analysis, and reporting.
+- **Java** — Java-based agent platforms and workload implementations.
+- **Bash** — experiment and batch execution.
+- **Docker and Docker Compose** — containerized environments and multi-container deployments.
+- **Gradle** — Java builds.
+- **YAML** — deployment configuration and experiment logs.
 
-## Evaluated Workloads
+## Supported platforms and workloads
 
-The benchmark suite currently includes three FIPA-inspired workloads:
+### Supported platforms
 
-### 1. Inform
-A one-way notification pattern stressing message dispatch, delivery latency, and sustained communication throughput.
+| Platform / configuration | Communication infrastructure | Runner argument |
+|---|---|---|
+| JADE | JADE infrastructure | `jade` |
+| SPADE + Prosody | XMPP (Prosody) | `prosody` / `spade-prosody` |
+| SPADE + Tigase | XMPP (Tigase) | `tigase` / `spade-tigase` |
+| Jason | JADE infrastructure | `jason` |
+| uAgents | Local dispatcher / HTTP | `uagents` |
+| uAgents with Agentverse | Local dispatcher / Agentverse Mailboxes | `uagents-agentverse` |
 
-### 2. Query
-A request-response interaction pattern used to assess conversational overhead, end-to-end responsiveness, and round-trip behavior.
+The optional Agentverse configuration requires external service access and is distinct from the default, self-contained uAgents configuration.
 
-### 3. Contract Net Protocol (CNP)
-A coordination- and negotiation-oriented workload that stresses multi-party interactions, message fan-out, and selection logic.
+### Evaluated workloads
 
-Together, these workloads cover a meaningful subset of communication patterns commonly encountered in multi-agent systems.
+| Workload | Runner argument | Purpose |
+|---|---|---|
+| Inform | `inform` | One-way notification pattern stressing message dispatch, delivery latency, and sustained communication throughput. |
+| Query | `query` | Request-response pattern used to assess conversational overhead, end-to-end responsiveness, and round-trip behavior. |
+| Contract Net Protocol (CNP) | `cfp` / `CNP` | Coordination and negotiation workload stressing multi-party interactions, message fan-out, and selection logic. |
 
----
+Together, these workloads cover a subset of communication patterns commonly encountered in multi-agent systems.
 
-## Metrics
+## Architecture and experiment configuration
 
-The framework defines a common metric set in three groups.
+### Framework components
 
-### Communication metrics
-- Mean latency
-- Jitter
-- Mean throughput (messages/s)
-- Mean throughput (bytes/s)
-- Mean round-trip time (RTT) for Query workloads
-
-### Agent and platform lifecycle metrics
-- Platform readiness time
-- Mean agent creation time
-
-### Resource-efficiency metrics
-- CPU utilization (p95)
-- Peak memory consumption
-- Estimated per-agent memory consumption
-
-The framework derives these values from two main sources:
-
-- **platform/application logs** generated during initialization and communication phases,
-- **container resource logs** collected from Docker runtime statistics.
-
----
-
-## Conceptual Architecture
-
-At a high level, the framework consists of the following components:
+The framework consists of the following components:
 
 - **Experiment runner** - orchestrates the full benchmark workflow.
 - **Experiment generator** - prepares experiment-specific artifacts and configuration files.
@@ -108,48 +88,48 @@ At a high level, the framework consists of the following components:
 - **Data collector** - gathers application logs and Docker resource measurements.
 - **Logs analyzer** - parses raw logs and computes quantitative metrics.
 
+### Experiment parameters
+
 The experiment model is parameterized by:
 
 - platform under test,
 - transport/backend configuration,
 - workload type,
 - number of agents,
-- number of containers/machines,
+- number of agent containers,
 - number of repetitions,
 - message size,
-- CNP group size.
+- CNP group size,
+- message generation period,
+- random seed.
 
----
+### Experiment workflow
 
-## Reproducibility
+1. Prepare an experiment configuration.
+2. Generate the containerized deployment.
+3. Start the benchmark environment.
+4. Execute the workload.
+5. Collect platform logs and Docker statistics.
+6. Run the analysis scripts.
+7. Export processed metrics and plots/tables.
 
-The framework is intended to support artifact-oriented experimentation by packaging execution environments, communication services, and measurement tooling into Docker-based deployments.
+## Getting started
 
-To make the repository fully reproducible in practice, the following artifacts should be version-controlled together:
+### Prerequisites
 
-- container build files,
-- deployment descriptors,
-- workload source code,
-- experiment configuration files,
-- runner scripts,
-- log parsers,
-- metric calculation scripts,
-- raw or sample output datasets,
-- documentation of the execution environment.
-
----
-
-
-## Getting Started
+- Docker and Docker Compose.
+- Python 3 for the runner helpers and analysis scripts.
+- A Bash-compatible terminal (e.g., Linux, macOS, or WSL).
 
 ### Python virtual environment
 
-To keep the benchmark scripts and analysis tools reproducible, the project now includes a local virtual environment configuration.
+Create and activate a local virtual environment.
 
-1. Create the environment:
+On Linux/macOS (or WSL):
 
 ```bash
-python -m venv .venv
+python3 -m venv .venv
+source .venv/bin/activate
 ```
 
 On Windows PowerShell:
@@ -159,34 +139,31 @@ py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
-On Linux/macOS:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-2. Install dependencies:
+Install dependencies:
 
 ```bash
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-3. Use the helper script:
+Alternatively, use the helper script:
 
 ```bash
 bash scripts/setup-venv.sh
 ```
 
-This keeps all Python-based workloads and analysis scripts isolated from the global interpreter and makes the environment easy to recreate on any machine.
+When running experiments through WSL, create and activate the virtual environment within WSL; a Windows virtual environment cannot be used by Linux Python.
 
-### Prerequisites
+### Automated tests
 
-- Docker
-- Docker Compose or another compatible container orchestration tool
-- Python (for analysis scripts)
-- Local virtual environment configured via `.venv`
+After installing the project dependencies, run the automated test suite with:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The suite checks Compose generation and parser/report behavior using small
+synthetic logs. GitHub Actions runs it on pushes and pull requests.
 
 ### Local test credentials and certificates
 
@@ -206,30 +183,27 @@ Tigase's bundled test certificate is not provisioned by this setup, so its
 SPADE clients explicitly use `--insecure-tls`. Prefer Prosody when certificate
 verification is required.
 
-### Automated tests
+## Running experiments
 
-After installing the project dependencies, run the automated test suite with:
+The experiment runner is implemented as a Bash script and resolves the repository root explicitly, passing absolute paths to Python post-processing scripts. Run it from a Bash-compatible terminal.
+
+### Command syntax
 
 ```bash
-python -m unittest discover -s tests -v
+bash scripts/run-exp.sh <no-of-containers> <platform> <workload> <no-of-agents> <repeats> <message-size> <rebuild-docker> <group-size> <period-ms> [seed]
 ```
 
-The suite checks Compose generation and parser/report behavior using small
-synthetic logs. GitHub Actions runs it on pushes and pull requests.
+The optional tenth argument sets the random seed (default: `213742189290`). The seed is included in experiment directory and log filenames.
 
-### Typical workflow
+### Platform-specific examples
 
-The experiment runner is a Bash script. Run it from a Bash-compatible terminal. If you use WSL, create and activate the virtual environment inside WSL; a Windows `.venv` cannot be used by Linux Python.
+#### JADE
 
-The runner now resolves the repository root explicitly and passes absolute paths into the Python post-processing scripts. This avoids the `../../scripts` path breakage that happened when Bash was launched from PowerShell or from a nested logs directory.
+```bash
+bash scripts/run-exp.sh 2 jade inform 10 10 1024 false 3 100 42
+```
 
-1. Prepare an experiment configuration.
-2. Generate the containerized deployment.
-3. Start the benchmark environment.
-4. Execute the workload.
-5. Collect platform logs and Docker statistics.
-6. Run the analysis scripts.
-7. Export processed metrics and plots/tables.
+#### Jason
 
 Jason experiments can be started with the same runner, using `jason` as the
 platform argument. Jason uses the JADE main container for distributed
@@ -238,12 +212,14 @@ communication:
 ```bash
 bash scripts/run-exp.sh 2 jason inform 10 10 1024 false 3 100
 ```
-The optional tenth argument sets the random seed; it defaults to
-`213742189290` and is included in the experiment directory and log filenames:
+
+To set an explicit seed:
 
 ```bash
 bash scripts/run-exp.sh 2 jason inform 10 10 1024 false 3 100 42
 ```
+
+#### SPADE
 
 For SPADE experiments, `spade-prosody` and `spade-tigase` are aliases for
 `prosody` and `tigase`, respectively. Aliases are normalized in generated
@@ -254,12 +230,16 @@ bash scripts/run-exp.sh 2 spade-prosody inform 10 10 1024 false 3 100 42
 bash scripts/run-exp.sh 2 spade-tigase inform 10 10 1024 false 3 100 42
 ```
 
+#### Contract Net Protocol alias
+
 The workload argument accepts `CNP` (case-insensitive) as an alias for `cfp`;
 generated paths and platform commands use the canonical `cfp` name:
 
 ```bash
 bash scripts/run-exp.sh 2 jason CNP 10 10 1024 false 3 100 42
 ```
+
+#### uAgents (local dispatcher and HTTP)
 
 uAgents experiments use the same runner. The Docker image pins `uagents` to
 version `0.26.1` on Python 3.11. Each MAS container runs a Bureau and uses a
@@ -275,6 +255,8 @@ use uAgents' local dispatcher; messages between containers use its HTTP
 `/submit` endpoint. The workload implementations are separated into
 `InformAgent`, `QueryAgent`, and `CfpAgent`, sharing common message and startup
 handling. Thus the transport path depends on container placement.
+
+#### uAgents with Agentverse Mailboxes
 
 The `uagents-agentverse` platform uses Agentverse Mailboxes for message
 delivery. It requires an Agentverse API token in `AGENTVERSE_API_TOKEN`; the
@@ -297,52 +279,53 @@ resolver. See the [Agent Mailbox guide](https://uagents.fetch.ai/docs/agentverse
 for details. Use different seeds for concurrently running experiments so
 their Agentverse identities do not overlap.
 
-### Example placeholder commands
+## Analyzing results
+
+### Experiment outputs
+
+Each experiment is stored in a separate directory under `logs/`, whose name encodes the configuration and seed.
+
+```text
+logs/logs_<platform>-c<containers>-n<agents>-r<repeats>-ms<size>-<workload>-g<group-size>-m1GB-cpu1-p<period>-seed<seed>/
+```
+
+Inspect the generated report and CSV (replace the placeholders with actual configuration values):
 
 ```bash
-# 1. Run experiment
- bash scripts/run-exp.sh <no-of-containers> <platform> <workload> <no-of-agents> <repeats> <message-size> <rebuild-docker> <group-size> <period-ms> <seed>
-
-# 2. Analyze results
 cd logs/logs_<platform>-c<containers>-n<agents>-r<repeats>-ms<size>-<workload>-g<group-size>-m1GB-cpu1-p<period>-seed<seed>/
 cat stats_logs_docker-compose-<platform>-c<containers>-n<agents>-r<repeats>-ms<size>-<workload>-g<group-size>-m1GB-cpu1-p<period>-seed<seed>.yaml.log.txt
 cat benchmark_results.csv
-
-# 3. Analyze a group of experiment directories together
-python3 ../../scripts/process_res_group.py ../logs_<platform>-c1-* ../logs_<platform>-c2-*
-
 ```
 
-`process_res.py` accepts one log or multiple log paths. `process_res_group.py`
-recursively finds `logs_docker-compose-*.yaml.log` in each supplied directory
-(wildcard patterns are supported). Each input log is treated as one independent
-run; retain separate log files for repeated runs of the same configuration.
-The per-run report includes message and conversation latency in microseconds
-and the current Git commit. A separate `benchmark_results.csv` contains the
-requested per-run columns; its `where` value is the parent experiment-directory
-name. Memory values are calculated across the run's available MAS and XMPP
-Docker-stat logs: max is the maximum observed value and average is the pooled
-sample mean. The CPU threshold is their pooled 95th percentile.
-Message and conversation latency histograms show observation counts and mark
-the median and 95th percentile; runs without successful observations get an
-explicit empty histogram.
-The `Shapiro-Wilk` CSV column contains the W statistic (blank when the test
-cannot be computed).
-For a single log the CSV is written beside that log; group analysis writes it
-to the common parent directory of the input logs.
-`process_res_group.py` recursively collects raw benchmark logs from the supplied
-directories and wildcard patterns. In `comparison_stats.txt`, runs with the
-same configuration but different seeds are aggregated as independent
-replicates. For every available numeric metric, the report includes the mean,
-median, sample standard deviation, and 95% Student-t confidence interval for
-the mean across runs. Metrics include message and conversation latency
-statistics, initialization and simulation duration, throughput, message and
-conversation loss/counts, memory, and CPU.
+### Per-run analysis
 
----
+`process_res.py` accepts one or multiple log paths. The per-run report includes message and conversation latency in microseconds and the current Git commit.
 
+The analysis generates:
 
-## Measurement conventions
+- `benchmark_results.csv` — per-run metrics; the `where` column identifies the parent experiment directory. For a single log the CSV is written beside that log; group analysis writes it to the common parent directory of the input logs.
+- Message and conversation latency histograms — observation counts, median and 95th percentile. Runs without successful observations receive an explicit empty histogram.
+- The `Shapiro-Wilk` CSV column — the W statistic, blank when the test cannot be computed.
+
+Resource metrics are calculated from the available container-stat logs. Their precise definitions and limitations are specified in the [measurement methodology](#measurement-methodology).
+
+### Grouped analysis
+
+From the repository root, for example:
+
+```bash
+python3 scripts/process_res_group.py logs/logs_prosody-c1-* logs/logs_prosody-c2-*
+```
+
+Replace `prosody` with the desired platform name. `process_res_group.py` recursively finds `logs_docker-compose-*.yaml.log` in the supplied directories and wildcard patterns. Each input log is treated as an independent run; retain separate log files for repeated runs of the same configuration.
+
+In `comparison_stats.txt`, runs with the same configuration but different seeds are aggregated as independent replicates. For every available numeric metric, the report includes the mean, median, sample standard deviation, and 95% Student-t confidence interval for the mean across runs. Metrics include message and conversation latency statistics, initialization and simulation duration, throughput, message and conversation loss/counts, memory, and CPU.
+
+See [run-level aggregation](#run-level-aggregation) for the calculation and statistical analysis conventions.
+
+## Measurement methodology
+
+### Measurement conventions
 
 Let timestamps be expressed in seconds; numeric application timestamps are interpreted as epoch microseconds by the primary parser.
 
@@ -400,9 +383,11 @@ Let:
 
 Quantiles $Q_q$ use linear interpolation at zero-based index $(n-1)q$ in sorted samples.
 
-## Performance metrics
+### Performance metrics
 
 Operational definitions, units, source fields, and inclusion/exclusion rules of benchmark performance metrics are presented below.
+
+#### Communication metrics
 
 | Metric | Formula and unit | Log fields / configuration | Inclusion and exclusion rules |
 |---|---|---|---|
@@ -415,12 +400,27 @@ Operational definitions, units, source fields, and inclusion/exclusion rules of 
 | **RTT response rate** | $100K/K_{req}$; % | Observed unique RTT request keys and valid RTT pairs, `rtt_requests`, `rtt_count` | Only Query/CFP when RTT parsing enabled; $K_{req}$ counts observed request keys; undefined if zero. RTT median and p95/p99 use $Q_{0.5},Q_{0.95},Q_{0.99}$ on the same valid RTT values. |
 | **Observed sends, valid deliveries, lost messages** | $M_s$, $M$, $M_{lost}=M_s-M$; messages | Communication key, direction, timestamp; `Messages successful`, `Messages lost` | Count unique observed sends, not planned transmissions. Unmatched or negative-duration sends count as lost; receive-only keys excluded. |
 | **Message-loss rate / reliability** | $100(M_s-M)/M_s$; $100M/M_s$; % | `Messages lost`, `Messages successful`, observed send count | Undefined if $M_s=0$; loss is relative to observed log evidence, not proof of network loss. Across runs pool counts, not percentages. |
+
+#### Agent and platform lifecycle metrics
+
+| Metric | Formula and unit | Log fields / configuration | Inclusion and exclusion rules |
+|---|---|---|---|
 | **Platform readiness time** | $t_{ready}=\max_j t_j-\min_j t_j$; s | Initialization `state`, `timestamp`; `Initialization time [s]` | Include all observed initializing/running timestamps. No initialization records: parser error. No check that all $N$ agents reached running; excludes unlogged startup. |
 | **Amortized agent initialization time** | $10^3t_{ready}/N$; ms/agent | Readiness time; configured `agents` | Require $N>0$. Normalization of overall elapsed time, not measured individual agent creation time. |
+
+#### Resource-efficiency metrics
+
+| Metric | Formula and unit | Log fields / configuration | Inclusion and exclusion rules |
+|---|---|---|---|
 | **CPU utilization (p95)** | $Q_{0.95}(\{u_k\})$; % | Resource `CPUPerc`; `CPU in top 5% [threshold %]` | Pool numeric samples over all monitored MAS and available server containers; no time alignment, phase filtering or host-core normalization; no valid samples: undefined. |
 | **Peak per-container memory** | $M_{peak}=\max_k m_k$; MiB [^1] | Used component of `MemUsage`; `Max memory [MiB]` | Maximum over individual container samples (MAS and available server); not concurrent total or sum of maxima; exclude unparseable samples; no samples: undefined. |
 | **Mean per-container memory** | $\overline{m}=n_m^{-1}\sum_k m_k$; MiB [^1] | Same as peak; `Avg memory [MiB]` | Sample-weighted mean over pooled valid container observations, not time-weighted; no samples: undefined. |
 | **Peak memory per agent (proxy)** [^2] | $M_{peak}/(N/C)$; MiB/agent | Peak memory; configured `agents`, `containers` | Proposed normalization for uniform agent placement, $N,C>0$; not a measured agent allocation or total stack memory. Historical plot formula unverified. |
+
+#### Conversation and scalability metrics
+
+| Metric | Formula and unit | Log fields / configuration | Inclusion and exclusion rules |
+|---|---|---|---|
 | **Conversation duration / completion** | $d_j=10^3(t^{end}_j-t^{start}_j)$; ms; $100K_c/K_s$; % | Communication keys grouped by `cid`; request, reply, decision events | Start: earliest request send. Inform: all requests delivered. Query: each delivered request has exactly one valid INFORM reply. CFP: exactly group-size requests, one PROPOSE/REFUSE each, one ACCEPT/REJECT per proposal and exactly one acceptance if proposals exist. End: latest required receive. Incomplete conversations excluded from durations, counted against observed starts. |
 | **Conversation throughput** | $K_c/\Delta t$; conversations/s | Valid completed and initiated conversation counts, communication window | Same completion rules; positive communication window required. |
 | **Throughput speedup / efficiency** | $S_C=\overline{T}_C/\overline{T}_1$; $E_C=100S_C/C$; dimensionless, % | Run-level message throughput, container count | Fixed platform and workload/configuration dimensions other than containers and seed. Require matching positive one-container baseline and valid throughput at $C$. |
@@ -429,9 +429,9 @@ Operational definitions, units, source fields, and inclusion/exclusion rules of 
 
 [^2]: The proposed proxy should only be reported after confirming the historical plotting formula and that the peak corresponds to an agent container; server-dominated peaks invalidate its per-agent interpretation.
 
-## Run-level aggregation
+### Run-level aggregation
 
-### Descriptive statistics
+#### Descriptive statistics
 
 For a metric with $n$ finite, available run-level values $x_r$, the reported mean is:
 
@@ -439,7 +439,7 @@ $$
 \bar{x}=\frac{1}{n}\sum_r x_r
 $$
 
-The sample standard deviation is:
+For $n\geq2$, the sample standard deviation is:
 
 $$
 s_x=\sqrt{\frac{\sum_r(x_r-\bar{x})^2}{n-1}}
@@ -454,7 +454,7 @@ $$
 
 Missing metrics are excluded independently; the interval is undefined for $n<2$.
 
-### Pooled message-loss rate
+#### Pooled message-loss rate
 
 The pooled message-loss rate is:
 
@@ -467,7 +467,7 @@ provided the summed denominator is positive.
 
 The corresponding pooled delivery and conversation completion rates use summed successful and initiated counts.
 
-### Statistical significance and effect size
+#### Statistical significance and effect size
 
 For the separate matched-seed comparative study, the Friedman statistic is computed across complete configuration–seed blocks containing valid data for all $k=4$ platforms.
 
@@ -481,14 +481,33 @@ where $n$ is the number of complete blocks.
 
 This is separate from the repository's unpaired Kruskal–Wallis and Holm-adjusted Mann–Whitney tests.
 
-### Experimental grouping and interpretation
+#### Experimental grouping and interpretation
 
 The grouping unit is the experimental configuration with seed treated as a replicate identifier, not individual messages.
 
 A quiescent log is not proof that all scheduled interactions were initiated or completed.
 
+## Reproducibility
 
-## Limitations
+The framework is intended to support artifact-oriented experimentation by packaging execution environments, communication services, and measurement tooling into Docker-based deployments.
+
+For reproducible studies, record the exact software revision, configuration, seed, and execution environment. The following artifacts should be version-controlled or archived together, as appropriate:
+
+- container build files,
+- deployment descriptors,
+- workload source code,
+- experiment configuration files,
+- runner scripts,
+- log parsers,
+- metric calculation scripts,
+- raw or sample output datasets,
+- documentation of the execution environment.
+
+Generated credentials and private keys must not be committed. Archive experimental results separately from sensitive generated configuration. See [local test credentials and certificates](#local-test-credentials-and-certificates).
+
+## Limitations and future work
+
+### Limitations
 
 The framework and evaluation scope have several limitations:
 
@@ -496,9 +515,7 @@ The framework and evaluation scope have several limitations:
 - uAgents uses its local dispatcher for agents in one Bureau and HTTP between containers, so results depend on placement,
 - additional dimensions such as fault tolerance, long-running endurance, discovery-service performance, and migration-related metrics are outside the present scope.
 
----
-
-## Future Work
+### Future work
 
 Planned or recommended directions for further development include:
 
@@ -510,6 +527,12 @@ Planned or recommended directions for further development include:
 
 ## Recent project updates
 
+- 2026-12-21: documented metric formulas, units, log sources, inclusion rules, aggregation methods, and interpretation limits.
+- 2026-12-21: prepared the v1.0.2 citation metadata and updated the example experiment logs and reports.
+- 2026-12-21: improved Prosody test-certificate generation compatibility with older `cryptography` versions.
+- 2026-12-18: added the `sqlalchemy[asyncio]` dependency so SPADE's asynchronous SQLAlchemy support installs `greenlet`.
+- 2026-12-17: replaced checked-in test certificates with per-experiment credentials and TLS material; Prosody verifies a local test CA, while Tigase's test setup still requires insecure TLS.
+- 2026-12-17: added automated parser and Compose smoke tests with GitHub Actions, including a scenario with 10 agents across three containers.
 - 2026-12-15: added case-insensitive experiment aliases `CNP` → `cfp`, `spade-prosody` → `prosody`, and `spade-tigase` → `tigase`; the aliases are normalized before generating result paths and platform configuration.
 - 2026-12-15: added concise English documentation comments across all platform implementations and helper scripts, and made Jason project generation resilient to comments inside the startup plan.
 - 2026-12-15: simplified the README by removing duplicated low-level statistical-method and timestamp-precision details while retaining the experiment and analysis workflow.
@@ -532,7 +555,7 @@ Planned or recommended directions for further development include:
 - 2026-11-17: added reproducible local environment setup (`.venv`, `requirements.txt`, and `scripts/setup-venv.sh`) and documented Bash/WSL usage.
 - 2026-11-17: made benchmark runners resolve repository paths reliably, aligned monitor cleanup and post-processing paths, and introduced Jadex/Jason implementation work.
 
+
 ## License
 
 **Apache-2.0**
-

@@ -1,9 +1,9 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "Containerized Evaluation Framework for Multi-Agent Platforms"
-version: "1.0.1"
-date-released: 2026-12-18
-url: "https://github.com/piotrpowerpalka/mas-benchmark/releases/tag/v1.0.1"
+version: "1.0.2"
+date-released: 2026-12-21
+url: "https://github.com/piotrpowerpalka/mas-benchmark/releases/tag/v1.0.2"
 
 
 authors:
@@ -21,7 +21,6 @@ keywords:
 
 license: "Apache 2.0"
 repository-code: "https://github.com/piotrpowerpalka/mas-benchmark"
-url: "https://github.com/piotrpowerpalka/mas-benchmark/releases/tag/v1.0.0"
 
 # Wstaw po pierwszej publikacji w Zenodo
 doi: "10.5281/zenodo.25292359"

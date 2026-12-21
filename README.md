@@ -340,6 +340,154 @@ statistics, initialization and simulation duration, throughput, message and
 conversation loss/counts, memory, and CPU.
 
 ---
+
+
+## Measurement conventions
+
+Let timestamps be expressed in seconds; numeric application timestamps are interpreted as epoch microseconds by the primary parser.
+
+For each run, the communication log fields are:
+
+```text
+sender;receiver;performative;mid;cid;direction;timestamp
+```
+
+Let $\mathcal{S}$ contain unique keys $(sender,receiver,p,mid,cid)$ with an observed send event, and $\mathcal{V}\subseteq\mathcal{S}$ contain keys with both send ($S$) and receive ($R$) records and $t_R\geq t_S$.
+
+Define:
+
+$$
+M_s=\lvert\mathcal{S}\rvert, \qquad
+M=\lvert\mathcal{V}\rvert
+$$
+
+$$
+\ell_i=10^3(t_{R,i}-t_{S,i}), \qquad i\in\mathcal{V}
+$$
+
+where $\ell_i$ is expressed in milliseconds (ms).
+
+Performative labels are lowercased and underscores replaced by hyphens. The first occurrence of each direction per key is retained; subsequent duplicates, invalid agent identifiers, missing identifiers and invalid directions are discarded. Receive-only keys do not count as sends.
+
+Let
+
+$$
+\Delta t=\max(t_S,t_R)-\min(t_S)
+$$
+
+over all retained message events, including unmatched events, provided that at least one send exists.
+
+Initialization records have the form:
+
+```text
+init;state;agent;timestamp
+```
+
+Resource records have the form:
+
+```text
+timestamp;container;MemUsage;CPUPerc
+```
+
+Let:
+
+- $B$ be the configured payload size in bytes.
+- $N$ be the configured agent count.
+- $C$ be the number of agent containers.
+- $K_s$ be the count of observed initiated conversations.
+- $K_c$ be the count of valid completed conversations.
+- $K$ be the number of valid RTT pairs.
+
+Quantiles $Q_q$ use linear interpolation at zero-based index $(n-1)q$ in sorted samples.
+
+## Performance metrics
+
+Operational definitions, units, source fields, and inclusion/exclusion rules of benchmark performance metrics are presented below.
+
+| Metric | Formula and unit | Log fields / configuration | Inclusion and exclusion rules |
+|---|---|---|---|
+| **Mean message latency** | $L=M^{-1}\sum_{i\in\mathcal{V}}\ell_i$; ms | Communication key, direction, timestamp; `latency [μs]` divided by $10^3$ | All matched workload message types; exclude missing or negative pairs; undefined if $M=0$. |
+| **Latency distribution summaries** | $Q_q(\{\ell_i\})$; ms ($q=0.5,0.9,0.95,0.99$); $\sqrt{J}$; ms | Same as mean latency; message percentile and standard deviation fields | Same valid pairs as latency; percentiles and population SD undefined if $M=0$. Median is $Q_{0.5}$. |
+| **Jitter** | $J=M^{-1}\sum_{i\in\mathcal{V}}(\ell_i-L)^2$; ms² | Same as mean latency; squared population `Stddev [μs]` after conversion to ms | Same as latency; $J=0$ for $M=1$; undefined for $M=0$. Not sample variance or successive-delay jitter. |
+| **Message throughput** | $T=M/\Delta t$; msg/s | `Messages successful`, `Simulation time [s]` | All valid delivered messages; window first send to last send or receive. Undefined if $\Delta t\leq0$ or absent. |
+| **Payload throughput** | $T_B=BT$; B/s; $T_b=8BT/10^6$; Mb/s | Message throughput; configured `message size` | Nominal payload only; excludes protocol headers, envelopes, retransmission and other network overhead; same validity as $T$. |
+| **Mean RTT** | $\overline{R}=K^{-1}\sum_{j=1}^{K}10^3(t_{R,j}^{ans}-t_{S,j}^{req})$; ms | `cid`, endpoints, performative, direction, timestamp | Query: QUERY/QUERY-IF/QUERY-REF send to corresponding INFORM receive. Optional CFP: CFP to PROPOSE/REFUSE per recipient. Earliest events per endpoint pair; exclude missing/negative pairs. Undefined for $K=0$ or unsupported workload; article reports Query only. |
+| **RTT response rate** | $100K/K_{req}$; % | Observed unique RTT request keys and valid RTT pairs, `rtt_requests`, `rtt_count` | Only Query/CFP when RTT parsing enabled; $K_{req}$ counts observed request keys; undefined if zero. RTT median and p95/p99 use $Q_{0.5},Q_{0.95},Q_{0.99}$ on the same valid RTT values. |
+| **Observed sends, valid deliveries, lost messages** | $M_s$, $M$, $M_{lost}=M_s-M$; messages | Communication key, direction, timestamp; `Messages successful`, `Messages lost` | Count unique observed sends, not planned transmissions. Unmatched or negative-duration sends count as lost; receive-only keys excluded. |
+| **Message-loss rate / reliability** | $100(M_s-M)/M_s$; $100M/M_s$; % | `Messages lost`, `Messages successful`, observed send count | Undefined if $M_s=0$; loss is relative to observed log evidence, not proof of network loss. Across runs pool counts, not percentages. |
+| **Platform readiness time** | $t_{ready}=\max_j t_j-\min_j t_j$; s | Initialization `state`, `timestamp`; `Initialization time [s]` | Include all observed initializing/running timestamps. No initialization records: parser error. No check that all $N$ agents reached running; excludes unlogged startup. |
+| **Amortized agent initialization time** | $10^3t_{ready}/N$; ms/agent | Readiness time; configured `agents` | Require $N>0$. Normalization of overall elapsed time, not measured individual agent creation time. |
+| **CPU utilization (p95)** | $Q_{0.95}(\{u_k\})$; % | Resource `CPUPerc`; `CPU in top 5% [threshold %]` | Pool numeric samples over all monitored MAS and available server containers; no time alignment, phase filtering or host-core normalization; no valid samples: undefined. |
+| **Peak per-container memory** | $M_{peak}=\max_k m_k$; MiB [^1] | Used component of `MemUsage`; `Max memory [MiB]` | Maximum over individual container samples (MAS and available server); not concurrent total or sum of maxima; exclude unparseable samples; no samples: undefined. |
+| **Mean per-container memory** | $\overline{m}=n_m^{-1}\sum_k m_k$; MiB [^1] | Same as peak; `Avg memory [MiB]` | Sample-weighted mean over pooled valid container observations, not time-weighted; no samples: undefined. |
+| **Peak memory per agent (proxy)** [^2] | $M_{peak}/(N/C)$; MiB/agent | Peak memory; configured `agents`, `containers` | Proposed normalization for uniform agent placement, $N,C>0$; not a measured agent allocation or total stack memory. Historical plot formula unverified. |
+| **Conversation duration / completion** | $d_j=10^3(t^{end}_j-t^{start}_j)$; ms; $100K_c/K_s$; % | Communication keys grouped by `cid`; request, reply, decision events | Start: earliest request send. Inform: all requests delivered. Query: each delivered request has exactly one valid INFORM reply. CFP: exactly group-size requests, one PROPOSE/REFUSE each, one ACCEPT/REJECT per proposal and exactly one acceptance if proposals exist. End: latest required receive. Incomplete conversations excluded from durations, counted against observed starts. |
+| **Conversation throughput** | $K_c/\Delta t$; conversations/s | Valid completed and initiated conversation counts, communication window | Same completion rules; positive communication window required. |
+| **Throughput speedup / efficiency** | $S_C=\overline{T}_C/\overline{T}_1$; $E_C=100S_C/C$; dimensionless, % | Run-level message throughput, container count | Fixed platform and workload/configuration dimensions other than containers and seed. Require matching positive one-container baseline and valid throughput at $C$. |
+
+[^1]: The current resource parser extracts the numeric prefix of used memory without converting Docker unit suffixes. The MiB label is valid only when all included samples are expressed in MiB; otherwise normalize the units and reprocess the affected runs before reporting values.
+
+[^2]: The proposed proxy should only be reported after confirming the historical plotting formula and that the peak corresponds to an agent container; server-dominated peaks invalidate its per-agent interpretation.
+
+## Run-level aggregation
+
+### Descriptive statistics
+
+For a metric with $n$ finite, available run-level values $x_r$, the reported mean is:
+
+$$
+\bar{x}=\frac{1}{n}\sum_r x_r
+$$
+
+The sample standard deviation is:
+
+$$
+s_x=\sqrt{\frac{\sum_r(x_r-\bar{x})^2}{n-1}}
+$$
+
+The two-sided 95% confidence interval is:
+
+$$
+\bar{x}\pm t_{0.975,n-1}\frac{s_x}{\sqrt{n}},
+\qquad n\geq2
+$$
+
+Missing metrics are excluded independently; the interval is undefined for $n<2$.
+
+### Pooled message-loss rate
+
+The pooled message-loss rate is:
+
+$$
+100\frac{\sum_r(M_{s,r}-M_r)}
+{\sum_r M_{s,r}}
+$$
+
+provided the summed denominator is positive.
+
+The corresponding pooled delivery and conversation completion rates use summed successful and initiated counts.
+
+### Statistical significance and effect size
+
+For the separate matched-seed comparative study, the Friedman statistic is computed across complete configuration–seed blocks containing valid data for all $k=4$ platforms.
+
+Kendall's coefficient of concordance is:
+
+$$
+W=\frac{\chi_F^2}{n(k-1)}
+$$
+
+where $n$ is the number of complete blocks.
+
+This is separate from the repository's unpaired Kruskal–Wallis and Holm-adjusted Mann–Whitney tests.
+
+### Experimental grouping and interpretation
+
+The grouping unit is the experimental configuration with seed treated as a replicate identifier, not individual messages.
+
+A quiescent log is not proof that all scheduled interactions were initiated or completed.
+
+
 ## Limitations
 
 The framework and evaluation scope have several limitations:

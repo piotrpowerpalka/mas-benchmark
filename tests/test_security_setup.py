@@ -3,10 +3,12 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from cryptography import x509
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import padding
+from cryptography.hazmat.primitives.asymmetric import rsa
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
@@ -33,6 +35,12 @@ class TestEnvironmentSecurityTests(unittest.TestCase):
                 (certificates / "localhost.key").read_bytes(),
                 password=None,
             )
+            if os.name != "nt":
+                self.assertEqual(
+                    (certificates / "localhost.key").stat().st_mode & 0o777,
+                    0o600,
+                )
+                self.assertEqual((output / ".env").stat().st_mode & 0o777, 0o600)
 
         self.assertEqual(
             set(environment),
@@ -64,12 +72,21 @@ class TestEnvironmentSecurityTests(unittest.TestCase):
             server.signature_hash_algorithm,
         )
 
-        if os.name != "nt":
-            self.assertEqual(
-                (certificates / "localhost.key").stat().st_mode & 0o777,
-                0o600,
-            )
-            self.assertEqual((output / ".env").stat().st_mode & 0o777, 0o600)
+    def test_certificate_generation_supports_required_backend_argument(self):
+        generate_key = rsa.generate_private_key
+        sign = x509.CertificateBuilder.sign
+
+        def legacy_generate_key(public_exponent, key_size, backend):
+            return generate_key(public_exponent, key_size, backend=backend)
+
+        def legacy_sign(builder, private_key, algorithm, backend):
+            return sign(builder, private_key, algorithm, backend=backend)
+
+        with tempfile.TemporaryDirectory() as directory:
+            with mock.patch.object(rsa, "generate_private_key", legacy_generate_key):
+                with mock.patch.object(x509.CertificateBuilder, "sign", legacy_sign):
+                    prepare_test_environment.prepare_test_environment(directory, "prosody")
+            self.assertTrue((Path(directory) / "prosody" / "certs" / "ca.crt").is_file())
 
     def test_renders_tigase_admin_password_only_in_run_directory(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -90,6 +107,8 @@ class TestEnvironmentSecurityTests(unittest.TestCase):
                 line.split("=", 1)
                 for line in (output / ".env").read_text(encoding="utf-8").splitlines()
             )
+            if os.name != "nt":
+                self.assertEqual(config.stat().st_mode & 0o777, 0o600)
 
         self.assertNotIn(prepare_test_environment.TIGASE_PASSWORD_MARKER, rendered)
         self.assertTrue(
@@ -98,9 +117,6 @@ class TestEnvironmentSecurityTests(unittest.TestCase):
                 for line in rendered.splitlines()
             )
         )
-        if os.name != "nt":
-            self.assertEqual(config.stat().st_mode & 0o777, 0o600)
-
     def test_compose_requires_generated_credentials_and_only_bypasses_tigase_tls(self):
         prosody = gen_compose.gen_compose("prosody", 3, 10, 1, 10, "inform", 1)
         tigase = gen_compose.gen_compose("tigase", 3, 10, 1, 10, "inform", 1)

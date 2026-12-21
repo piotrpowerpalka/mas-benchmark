@@ -8,6 +8,7 @@ from pathlib import Path
 import secrets
 
 from cryptography import x509
+from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
@@ -32,10 +33,13 @@ def _write_restricted(path, content, mode):
 def _generate_prosody_certificates(certificate_directory):
     certificate_directory.mkdir(parents=True, exist_ok=True)
     now = datetime.now(timezone.utc).replace(tzinfo=None)
+    backend = default_backend()
     ca_subject = x509.Name(
         [x509.NameAttribute(NameOID.COMMON_NAME, "MAS-Benchmark local test CA")]
     )
-    ca_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    ca_key = rsa.generate_private_key(
+        public_exponent=65537, key_size=2048, backend=backend
+    )
     ca_certificate = (
         x509.CertificateBuilder()
         .subject_name(ca_subject)
@@ -59,10 +63,12 @@ def _generate_prosody_certificates(certificate_directory):
             ),
             critical=True,
         )
-        .sign(ca_key, hashes.SHA256())
+        .sign(ca_key, hashes.SHA256(), backend)
     )
 
-    server_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    server_key = rsa.generate_private_key(
+        public_exponent=65537, key_size=2048, backend=backend
+    )
     server_subject = x509.Name(
         [x509.NameAttribute(NameOID.COMMON_NAME, "serverhello")]
     )
@@ -85,7 +91,7 @@ def _generate_prosody_certificates(certificate_directory):
             x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]),
             critical=False,
         )
-        .sign(ca_key, hashes.SHA256())
+        .sign(ca_key, hashes.SHA256(), backend)
     )
 
     _write_restricted(

@@ -1,0 +1,2 @@
+Average memory usage: 103.97 MiBMaximum memory usage: 109.50 MiBExperiment duration: 57.89s (0.96min)CPU in top 5% (threshold: 61.18%): 2 measurements
+109.5;103.9684375;61.183

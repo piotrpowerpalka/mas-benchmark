@@ -1,0 +1,64 @@
+Input log: /mnt/c/Users/piotr/git/mas-benchmark/logs/logs_prosody-c4-n256-r10-ms1024-inform-g3-m1GB-cpu1-p500-seed42/logs_docker-compose-prosody-c4-n256-r10-ms1024-inform-g3-m1GB-cpu1-p500-seed42.yaml.log
+Git commit: 5f23ea4d281f83e5c408177f991c94bbc2478169
+Experiment Git commit: 5f23ea4d281f83e5c408177f991c94bbc2478169
+Git worktree dirty: yes
+Configuration: platform=prosody, containers=4, agents=256, repeats=10, message_size=1024, workload=inform, group_size=3, memory=1GB, cpus=1, period=500, seed=42
+
+Initialization started at: 2026-12-21 15:50:30.612390
+Initialization ended at: 2026-12-21 15:50:42.655250
+Initialization duration: 12.04286 seconds
+Simulation started: 2026-12-21 15:50:42.936115
+Simulation ended: 2026-12-21 15:50:50.276403
+Simulation duration: 7.34029 seconds
+
+Messages sent: 2560
+Messages successful: 2559
+Messages lost: 1
+Message loss rate: 0.000390625
+Message receives without a send record: 0
+Conversations sent: 2560
+Conversations successful: 2559
+Conversations lost: 1
+Conversation loss rate: 0.000390625
+Conversation receives without a send record: 0
+Malformed agent records skipped: 512
+
+Message latency (microseconds; within this run):
+  count: 2559
+  mean: 256009
+  std: 332088
+  median: 123862
+  p50: 123862
+  p90: 779674
+  p95: 1.07039e+06
+  p99: 1.38157e+06
+  min: 233
+  max: 1.51858e+06
+  skewness: 1.85706
+  kurtosis: 2.61718
+  Shapiro-Wilk statistic: 0.718459; p-value: 0
+
+Conversation latency (microseconds; within this run):
+  count: 2559
+  mean: 256009
+  std: 332088
+  median: 123862
+  p50: 123862
+  p90: 779674
+  p95: 1.07039e+06
+  p99: 1.38157e+06
+  min: 233
+  max: 1.51858e+06
+  skewness: 1.85706
+  kurtosis: 2.61718
+  Shapiro-Wilk statistic: 0.718459; p-value: 0
+
+Run-level metrics for cross-run analysis:
+  Message latency metrics use microseconds.
+  Successful-message throughput (messages/second): 348.624
+  Independent log runs supplied: 1
+  Run-level confidence intervals and significance tests: unavailable; supply independent log files for this workload.
+
+Latency percentiles summarize messages within this run; they are not independent-run confidence intervals.
+12.0429;7.34029;256009;123862;332088;0.718459;;;;1;2559
+256009;332088

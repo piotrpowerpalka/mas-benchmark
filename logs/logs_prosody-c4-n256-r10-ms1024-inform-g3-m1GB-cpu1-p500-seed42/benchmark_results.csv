@@ -1,0 +1,2 @@
+﻿agents,repetitions,containers,int protocol,message size,platform,where,seed,Initialization time [s],Simulation time [s],latency [µs],Median latency [µs],Stddev [µs],Shapiro-Wilk,Max memory [MiB],Avg memory [MiB],CPU in top 5% [threshold %],Messages lost,Messages successful,Messages lost %
+256,10,4,inform,1024,prosody,logs_prosody-c4-n256-r10-ms1024-inform-g3-m1GB-cpu1-p500-seed42,42,12.04286,7.340288,256008.6010160219,123862.0,332088.28882370313,0.7184588313102722,109.5,87.59961490683229,61.28,1,2559,0.0390625

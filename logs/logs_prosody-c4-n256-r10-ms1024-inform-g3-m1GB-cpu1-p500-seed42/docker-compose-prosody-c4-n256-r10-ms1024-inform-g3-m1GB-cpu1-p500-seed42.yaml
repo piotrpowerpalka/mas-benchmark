@@ -1,0 +1,106 @@
+services:
+
+    serverhello:
+      image: prosody/prosody:latest
+      hostname: serverhello
+      ulimits:
+        nofile:
+          soft: 65536
+          hard: 65536
+      environment:
+        PROSODY_VIRTUAL_HOSTS: "serverhello"
+      volumes:
+        - ./prosody/conf/prosody.cfg.lua:/prosody/conf.d/prosody.cfg.lua
+        - ./prosody/conf/prosody.cfg.lua:/etc/prosody/prosody.cfg.lua
+        - ./prosody/certs:/etc/prosody/certs
+  
+    mas0:
+      image: ${COMPOSE_PROJECT_NAME}-mas:latest
+      pull_policy: never
+      build:
+        context: .
+      hostname: mas0
+      volumes:
+        - ./ready:/tmp/mas-ready
+      environment:
+        MAS_READY_DIR: /tmp/mas-ready
+        SPADE_AGENT_PASSWORD: ${SPADE_AGENT_PASSWORD:?Generate_test_environment_first}
+      ulimits:
+        nofile:
+          soft: 65536
+          hard: 65536
+      command: python -u main.py -f 0 -t 63 -n 256 -r 10 -x 1024 -i 0 -c inform -g 3 --period 500 --seed 42
+      deploy:
+        resources:
+          limits:
+            memory: 1GB
+            cpus: 1
+      depends_on:
+      - serverhello
+    
+    mas1:
+      image: ${COMPOSE_PROJECT_NAME}-mas:latest
+      pull_policy: never
+      hostname: mas1
+      volumes:
+        - ./ready:/tmp/mas-ready
+      environment:
+        MAS_READY_DIR: /tmp/mas-ready
+        SPADE_AGENT_PASSWORD: ${SPADE_AGENT_PASSWORD:?Generate_test_environment_first}
+      ulimits:
+        nofile:
+          soft: 65536
+          hard: 65536
+      command: python -u main.py -f 64 -t 127 -n 256 -r 10 -x 1024 -i 0 -c inform -g 3 --period 500 --seed 42
+      deploy:
+        resources:
+          limits:
+            memory: 1GB
+            cpus: 1
+      depends_on:
+      - serverhello
+    
+    mas2:
+      image: ${COMPOSE_PROJECT_NAME}-mas:latest
+      pull_policy: never
+      hostname: mas2
+      volumes:
+        - ./ready:/tmp/mas-ready
+      environment:
+        MAS_READY_DIR: /tmp/mas-ready
+        SPADE_AGENT_PASSWORD: ${SPADE_AGENT_PASSWORD:?Generate_test_environment_first}
+      ulimits:
+        nofile:
+          soft: 65536
+          hard: 65536
+      command: python -u main.py -f 128 -t 191 -n 256 -r 10 -x 1024 -i 0 -c inform -g 3 --period 500 --seed 42
+      deploy:
+        resources:
+          limits:
+            memory: 1GB
+            cpus: 1
+      depends_on:
+      - serverhello
+    
+    mas3:
+      image: ${COMPOSE_PROJECT_NAME}-mas:latest
+      pull_policy: never
+      hostname: mas3
+      volumes:
+        - ./ready:/tmp/mas-ready
+      environment:
+        MAS_READY_DIR: /tmp/mas-ready
+        SPADE_AGENT_PASSWORD: ${SPADE_AGENT_PASSWORD:?Generate_test_environment_first}
+      ulimits:
+        nofile:
+          soft: 65536
+          hard: 65536
+      command: python -u main.py -f 192 -t 255 -n 256 -r 10 -x 1024 -i 1 -c inform -g 3 --period 500 --seed 42
+      deploy:
+        resources:
+          limits:
+            memory: 1GB
+            cpus: 1
+      depends_on:
+      - serverhello
+    

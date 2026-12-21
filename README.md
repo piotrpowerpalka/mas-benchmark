@@ -25,6 +25,7 @@ The framework supports three FIPA-inspired workloads (**Inform**, **Query**, and
 - [Architecture and experiment configuration](#architecture-and-experiment-configuration)
 - [Getting started](#getting-started)
 - [Running experiments](#running-experiments)
+- [Adding a new platform](#adding-a-new-platform)
 - [Analyzing results](#analyzing-results)
 - [Measurement methodology](#measurement-methodology)
 - [Reproducibility](#reproducibility)
@@ -278,6 +279,21 @@ default `uagents` platform remains unchanged and uses its static in-network
 resolver. See the [Agent Mailbox guide](https://uagents.fetch.ai/docs/agentverse/mailbox)
 for details. Use different seeds for concurrently running experiments so
 their Agentverse identities do not overlap.
+
+## Adding a new platform
+
+To integrate a new multi-agent platform into MAS-Benchmark, follow these steps:
+
+1. **Implement the agents.** Create a platform-specific directory under `src/`, using [`src/uagents/`](src/uagents/) as a reference. Implement the Inform, Query, and Contract Net (`cfp`) workloads and support the common experiment parameters, including the random seed.
+2. **Standardize logging.** Record initialization, message transmission, and reception events according to the [measurement conventions](#measurement-conventions). Use consistent message and conversation identifiers so that the parser can match corresponding send and receive events and reconstruct conversations. Preserve the expected timestamp format.
+3. **Containerize the platform.** Add a Dockerfile under `dockers/` and define the platform-specific runtime and dependencies. Use [`dockers/Dockerfile.uagents`](dockers/Dockerfile.uagents) as an example.
+4. **Extend Compose generation.** Update [`scripts/gen_compose.py`](scripts/gen_compose.py) to recognize the platform identifier and generate its services, agent distribution, workload arguments, resource limits, and communication backend, if required.
+5. **Integrate the experiment runner.** Update [`scripts/run-exp.sh`](scripts/run-exp.sh) to recognize the platform, copy its implementation and build files into the experiment directory, and monitor all relevant services. Adjust the readiness and monitoring logic if the platform does not use a `serverhello` service.
+6. **Verify result processing.** Check that [`scripts/process_res.py`](scripts/process_res.py) and [`scripts/process_res_group.py`](scripts/process_res_group.py) recognize the platform and correctly parse logs, compute supported metrics, and aggregate independent runs. Update other analysis or batch utilities if platform-specific changes are required.
+7. **Validate the integration.** Add automated Compose generation and log-parsing tests under `tests/`. Run the test suite and execute small-scale experiments for all three workloads, using both single-container and multi-container configurations. Check initialization, message matching, conversation completion, resource monitoring, and generated reports.
+8. **Document and compare.** Add the platform identifier to the supported-platforms table and document its dependencies, invocation, transport configuration, and comparability limitations. Use the same workload parameters, resource limits, deployment configurations, and set of random seeds as for the other platforms.
+
+An integration should preserve workload semantics and measurement conventions rather than require identical internal messaging or scheduling mechanisms across platforms.
 
 ## Analyzing results
 

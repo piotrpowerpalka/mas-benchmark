@@ -67,7 +67,8 @@ def _write_jason_project(
 
   library_dir = project_dir / "myLib"
   library_dir.mkdir(exist_ok=True)
-  shutil.copy2(source_dir / "myLib" / "uuid.java", library_dir / "uuid.java")
+  for filename in ("uuid.java", "seed_random.java", "shuffle.java"):
+    shutil.copy2(source_dir / "myLib" / filename, library_dir / filename)
   if commType == "inform":
     shutil.copy2(
       source_dir / "myLib" / "random_payload.java",

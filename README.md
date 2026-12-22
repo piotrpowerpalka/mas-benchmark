@@ -196,6 +196,16 @@ bash scripts/run-exp.sh <no-of-containers> <platform> <workload> <no-of-agents> 
 
 The optional tenth argument sets the random seed (default: `213742189290`). The seed is included in experiment directory and log filenames.
 
+SPADE, JADE, Jason, and uAgents derive each workload agent's random seed as
+`experiment_seed * 1_000_003 + agent_index`. This gives nearby agents distinct
+seeds and avoids the immediate overlap between adjacent experiment seeds and
+agent indices caused by simple addition. Java uses signed 64-bit arithmetic for the derived seed and
+`java.util.Random` uses 48 bits of state; Jason reads the experiment seed as a
+floating-point number, so integers above `2^53` may lose precision. Random
+generators differ between platforms, and asynchronous message ordering can
+change the sequence of random draws. uAgents identity seeds and message UUIDs
+are separate from the workload generator.
+
 ### Platform-specific examples
 
 #### JADE

@@ -6,7 +6,7 @@ import jade.lang.acl.ACLMessage;
 
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.Random;
 
 /**
  * Shared payload, timestamp, and benchmark logging utilities.
@@ -25,14 +25,24 @@ public final class Tools {
         return OffsetDateTime.now().format(TS);
     }
 
+    public static long agentSeed(long seed, int agentIndex) {
+        return seed * 1_000_003L + agentIndex;
+    }
+
+    public static int agentIndex(String name) {
+        if (name == null || !name.matches("agent\\d+")) {
+            throw new IllegalArgumentException("Invalid benchmark agent name: " + name);
+        }
+        return Integer.parseInt(name.substring("agent".length()));
+    }
+
     /**
      * Generates a random alphanumeric payload of the requested size.
      */
-    public static String randomContent(int size) {
+    public static String randomContent(int size, Random random) {
         if (size <= 0) return "";
-        ThreadLocalRandom r = ThreadLocalRandom.current();
         StringBuilder sb = new StringBuilder(size);
-        for (int i = 0; i < size; i++) sb.append(ALNUM[r.nextInt(ALNUM.length)]);
+        for (int i = 0; i < size; i++) sb.append(ALNUM[random.nextInt(ALNUM.length)]);
         return sb.toString();
     }
 

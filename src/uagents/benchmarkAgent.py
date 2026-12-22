@@ -48,7 +48,7 @@ class BenchmarkAgent(Agent):
         self.args = args
         self.name_by_address = name_by_address
         self.startup_barrier = startup_barrier
-        self.rng = random.Random(args.seed + agent_id)
+        self.rng = random.Random(args.seed * 1_000_003 + agent_id)
         self.other_addresses = [
             address for address in address_by_id.values() if address != self.address
         ]

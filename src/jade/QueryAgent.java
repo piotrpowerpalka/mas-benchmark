@@ -30,9 +30,8 @@ public class QueryAgent extends Agent {
         Config cfg = Config.fromArgs(getArguments());
         this.repetitions = cfg.repetitionsNum;
         this.contentSize = cfg.contentSize;
-        this.random.setSeed(cfg.seed);
-
-        int myIdx = parseAgentIndex(getLocalName());
+        int myIdx = Tools.agentIndex(getLocalName());
+        this.random.setSeed(Tools.agentSeed(cfg.seed, myIdx));
         for (int cnt = 0; cnt < cfg.numAgents; cnt++) {
             if (cnt != myIdx) agentsSet.add("agent" + cnt);
         }
@@ -51,7 +50,7 @@ public class QueryAgent extends Agent {
             msg.addReceiver(new AID(to, AID.ISLOCALNAME));
             msg.setReplyWith("rw-" + UUID.randomUUID());
             msg.setConversationId("cid-" + UUID.randomUUID());
-            msg.setContent(Tools.randomContent(contentSize));
+            msg.setContent(Tools.randomContent(contentSize, random));
 
             Tools.logMessage(msg, "S");
             send(msg);
@@ -76,7 +75,7 @@ public class QueryAgent extends Agent {
                     reply.setSender(this.myAgent.getAID());
                     reply.setPerformative(ACLMessage.INFORM);
                     reply.setReplyWith("rw-" + UUID.randomUUID());
-                    reply.setContent(Tools.randomContent(contentSize));
+                    reply.setContent(Tools.randomContent(contentSize, random));
 
                     Tools.logMessage(reply, "S");
                     send(reply);
@@ -121,13 +120,4 @@ public class QueryAgent extends Agent {
         }
     }
 
-    private static int parseAgentIndex(String localName) {
-        if (localName == null) return -1;
-        if (!localName.startsWith("agent")) return -1;
-        try {
-            return Integer.parseInt(localName.substring("agent".length()));
-        } catch (Exception e) {
-            return -1;
-        }
-    }
 }

@@ -10,7 +10,7 @@ period_ms(100).
 +!boot <-
     !log_init(initializing);
     ?seed(S);
-    .set_random_seed(S);
+    .myLib.seed_random(S);
     !log_init(running).
 
 +start(Rw, Cid)[source(A)] <-
@@ -145,7 +145,7 @@ period_ms(100).
     .my_name(Me);
     // Exclude the initializer and this agent from CFP recipients.
     .findall(A, (.member(A,All) & A \== Me & A \== init), Others);
-    .shuffle(Others, Shuffled);
+    .myLib.shuffle(Others, Shuffled);
     !take_first(K, Shuffled, Group).
 
 +!take_first(0, _, []) <- true.

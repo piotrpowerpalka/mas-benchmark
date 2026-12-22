@@ -9,7 +9,7 @@ period_ms(100).
 +!boot <-
     !log_init(initializing);
     ?seed(S);
-    .set_random_seed(S);
+    .myLib.seed_random(S);
     !log_init(running).
 
 +start(Rw, Cid)[source(A)] <-

@@ -446,6 +446,15 @@ class ProcessResTests(unittest.TestCase):
             self.assertIn(".myLib.random_payload(Sz, S, Me, Sequence, Payload);", inform)
             self.assertTrue((project / "myLib" / "random_payload.java").is_file())
             self.assertTrue((project / "myLib" / "timestamp.java").is_file())
+            for workload in ("inform", "query", "cfp"):
+                agent_source = (project / (workload + ".asl")).read_text(encoding="utf-8")
+                self.assertIn(".myLib.seed_random(S);", agent_source)
+            self.assertIn(
+                ".myLib.shuffle(Others, Shuffled);",
+                (project / "cfp.asl").read_text(encoding="utf-8"),
+            )
+            self.assertTrue((project / "myLib" / "seed_random.java").is_file())
+            self.assertTrue((project / "myLib" / "shuffle.java").is_file())
 
     def test_uneven_agent_counts_are_balanced_in_compose_ranges(self):
         for platform in ("jade", "prosody", "tigase"):

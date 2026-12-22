@@ -553,6 +553,7 @@ Planned or recommended directions for further development include:
 
 ## Recent project updates
 
+- 2026-12-22: derived independent deterministic workload random seeds per agent across SPADE, JADE, Jason, and uAgents; routed Jason CFP group shuffling through the seeded generator and added reproducibility tests.
 - 2026-12-21: documented metric formulas, units, log sources, inclusion rules, aggregation methods, and interpretation limits.
 - 2026-12-21: prepared the v1.0.2 citation metadata and updated the example experiment logs and reports.
 - 2026-12-21: improved Prosody test-certificate generation compatibility with older `cryptography` versions.
